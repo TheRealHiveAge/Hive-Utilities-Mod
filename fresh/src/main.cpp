@@ -49,6 +49,11 @@ namespace hive {
     CCMenuItemSpriteExtra* button(char const* text, CCObject* target, SEL_MenuHandler cb) {
         auto sprite = ButtonSprite::create(text);
         if (!sprite) return nullptr;
+        if (getString("theme", "Violet") == "Midnight") {
+            sprite->setColor(ccc3(170, 150, 220));
+        } else {
+            sprite->setColor(ccc3(235, 175, 245));
+        }
         return CCMenuItemSpriteExtra::create(sprite, target, cb);
     }
 }
@@ -83,11 +88,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
             existing->removeFromParentAndCleanup(true);
             return;
         }
-        if (!hive::getBool("modules-enabled", true)) {
-            hive::alert("Hive Modules", "Built-in modules are disabled. Open Hive Modules from Settings to enable them again.");
-            return;
-        }
-
         auto size = CCDirector::sharedDirector()->getWinSize();
         auto menu = CCMenu::create();
         if (!menu) return;
