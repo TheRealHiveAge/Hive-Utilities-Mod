@@ -525,15 +525,17 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
 class $modify(HiveInputMonitorPlayer, PlayerObject) {
     bool pushButton(PlayerButton button) {
         bool result = PlayerObject::pushButton(button);
-        hive::registerInput(true, button);
-        if (hive::getBool("input-monitor-enabled", false))
+        if (hive::getBool("input-monitor-enabled", false)) {
+            hive::registerInput(true, button);
             hive::setInt("goal-progress", hive::getInt("goal-progress") + 1);
+        }
         return result;
     }
 
     bool releaseButton(PlayerButton button) {
         bool result = PlayerObject::releaseButton(button);
-        hive::registerInput(false, button);
+        if (hive::getBool("input-monitor-enabled", false))
+            hive::registerInput(false, button);
         return result;
     }
 };
