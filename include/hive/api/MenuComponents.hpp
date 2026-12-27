@@ -187,12 +187,24 @@ public:
         if (size.width <= 0.f || size.height <= 0.f) {
             return nullptr;
         }
-        static_cast<void>(description);
-
         auto normal = createSurface(size, title, false);
         auto pressed = createSurface(size, title, true);
         if (!normal || !pressed) {
             return nullptr;
+        }
+        if (!description.empty()) {
+            auto descriptionText = std::string(description);
+            for (auto surface : {normal, pressed}) {
+                auto label = cocos2d::CCLabelTTF::create(descriptionText.c_str(), "Arial", 10.f);
+                if (label) {
+                    label->setColor(MenuPalette::muted);
+                    label->setAnchorPoint({.5f, .5f});
+                    label->setPosition({size.width * .5f, 11.f});
+                    label->setDimensions({size.width - 16.f, 14.f});
+                    label->setHorizontalAlignment(cocos2d::kCCTextAlignmentCenter);
+                    surface->addChild(label, 2);
+                }
+            }
         }
 
         auto item = new MenuActionItem();
@@ -294,7 +306,6 @@ inline cocos2d::CCMenu* createActionRow(
 ) {
     constexpr float height = 56.f;
     width *= menuControlScale();
-    static_cast<void>(description);
     auto item = MenuActionItem::create(
         {width, height * menuControlScale()}, title, description, std::move(callback)
     );
