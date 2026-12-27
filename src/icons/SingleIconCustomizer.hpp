@@ -31,7 +31,7 @@ struct SingleIconColorEntry {
 
 class SingleIconCustomizer : public geode::Popup {
 protected:
-    bool init();
+    bool init() override;
 
 public:
     static SingleIconCustomizer* create();
