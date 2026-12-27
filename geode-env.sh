@@ -1,0 +1,5 @@
+export GEODE_SDK="${GEODE_SDK:-$HOME/Documents/Geode}"
+export SPLAT_DIR="${SPLAT_DIR:-$HOME/.local/share/Geode/cross-tools/splat}"
+export CMAKE_TOOLCHAIN_FILE="${CMAKE_TOOLCHAIN_FILE:-$HOME/.local/share/Geode/cross-tools/clang-msvc-sdk/clang-msvc.cmake}"
+export HOST_ARCH="${HOST_ARCH:-x86_64}"
+export CPM_SOURCE_CACHE="${CPM_SOURCE_CACHE:-$HOME/.cache/CPM}"

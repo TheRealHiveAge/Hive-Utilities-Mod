@@ -1,0 +1,15 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "*",
+    "android": "*"
+  },
+  "id": "hivedot.hive-api",
+  "name": "Hive API",
+  "version": "v1.0.0",
+  "developer": "HiveDot",
+  "description": "xingling",
+  "api": {
+    "include": ["include/hive/api/*.hpp"]
+  }
+}

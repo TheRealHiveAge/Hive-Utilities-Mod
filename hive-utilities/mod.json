@@ -1,0 +1,107 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "*",
+    "android": "*"
+  },
+  "id": "local.geode-mods-workspace",
+  "name": "Hive's Utilities",
+  "version": "v1.0.0",
+  "developer": "HiveDot",
+  "description": "xingling",
+  "dependencies": {
+    "hivedot.hive-api": {
+      "version": ">=1.0.0",
+      "importance": "required"
+    }
+  },
+  "resources": {
+    "files": ["resources/tin.wav"]
+  },
+  "settings": {
+    "language": {
+      "type": "string",
+      "name": "Language",
+      "description": "Choose the mod language.",
+      "default": "English",
+      "one-of": ["English", "Portugues", "Español"],
+      "category": "universal"
+    },
+    "menu-toggle": {
+      "type": "keybind",
+      "name": "Menu hotkey",
+      "description": "Opens or closes Hive's Utilities. Clear the keybind to disable it.",
+      "default": "Ctrl+Tab",
+      "category": "universal",
+      "allow-in-text-inputs": false
+    },
+    "menu-text-scale": {
+      "type": "float",
+      "name": "Menu text scale",
+      "description": "Adjust Hive menu text size.",
+      "default": 1.0,
+      "min": 0.8,
+      "max": 1.4,
+      "control": { "slider": true, "slider-step": 0.05 },
+      "category": "universal"
+    },
+    "menu-contrast": {
+      "type": "string",
+      "name": "Menu contrast",
+      "description": "Use brighter text for improved readability.",
+      "default": "Standard",
+      "one-of": ["Standard", "High"],
+      "category": "universal"
+    },
+    "menu-control-scale": {
+      "type": "float",
+      "name": "Menu control size",
+      "description": "Adjust the size of menu controls.",
+      "default": 1.0,
+      "min": 0.8,
+      "max": 1.2,
+      "control": { "slider": true, "slider-step": 0.05 },
+      "category": "universal"
+    },
+    "notification-position": {
+      "type": "string",
+      "name": "Notification position",
+      "description": "Choose which top corner receives social notifications.",
+      "default": "Right",
+      "one-of": ["Right", "Left"],
+      "category": "universal"
+    },
+    "notification-sound": {
+      "type": "file",
+      "name": "Notification sound",
+      "description": "Select a WAV file; leave empty to use the built-in tin sound.",
+      "default": {
+        "win": "",
+        "android": ""
+      },
+      "control": {
+        "dialog": "open",
+        "filters": [
+          {
+            "files": ["*.wav"],
+            "description": "WAV audio (*.wav)"
+          }
+        ]
+      },
+      "category": "universal"
+    },
+    "notification-volume": {
+      "type": "float",
+      "name": "Notification volume",
+      "description": "Set the volume of the notification sound.",
+      "default": 0.8,
+      "min": 0.0,
+      "max": 1.0,
+      "control": {
+        "slider": true,
+        "slider-step": 0.05
+      },
+      "category": "universal"
+    }
+  }
+}
