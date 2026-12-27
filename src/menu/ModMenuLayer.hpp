@@ -30,7 +30,7 @@ private:
     cocos2d::CCSize m_panelSize{};
     bool m_showContributions = false;
     bool m_restoreBackupPending = false;
-    std::vector<cocos2d::CCNode*> m_optionNodes;
+    cocos2d::CCNode* m_optionsContainer = nullptr;
 };
 
 }
