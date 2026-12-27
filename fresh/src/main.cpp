@@ -112,6 +112,122 @@ namespace hive {
     }
 }
 
+
+class HiveInputMonitorOverlay : public CCLayer {
+    CCLayerColor* m_jumpTile = nullptr;
+    CCLabelBMFont* m_cps = nullptr;
+    CCLabelBMFont* m_state = nullptr;
+    float m_refresh = 0.f;
+public:
+    static HiveInputMonitorOverlay* create() {
+        auto ret = new HiveInputMonitorOverlay();
+        if (ret && ret->init()) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+    bool init() override {
+        if (!CCLayer::init()) return false;
+        this->setID("hive-input-monitor-overlay"_spr);
+        constexpr float w = 184.f, h = 82.f;
+        this->setContentSize({w, h});
+        this->setPosition({14.f, 14.f});
+        auto panel = CCLayerColor::create(ccc4(10, 17, 28, 230), w, h);
+        if (!panel) return false;
+        this->addChild(panel);
+        auto accent = CCLayerColor::create(ccc4(83, 199, 213, 255), w, 2.f);
+        accent->setPosition({0.f, h - 2.f});
+        panel->addChild(accent);
+
+        auto title = CCLabelBMFont::create("INPUT MONITOR", "bigFont.fnt");
+        if (title) {
+            title->setAnchorPoint({0.f, .5f});
+            title->setPosition({9.f, 67.f});
+            title->setScale(.30f);
+            title->setColor(ccc3(125, 216, 226));
+            panel->addChild(title);
+        }
+
+        m_jumpTile = CCLayerColor::create(ccc4(34, 49, 68, 255), 74.f, 38.f);
+        if (!m_jumpTile) return false;
+        m_jumpTile->setPosition({9.f, 10.f});
+        panel->addChild(m_jumpTile);
+
+        auto jump = CCLabelBMFont::create("JUMP", "bigFont.fnt");
+        if (jump) {
+            jump->setPosition({37.f, 29.f});
+            jump->setScale(.34f);
+            jump->setColor(ccc3(235, 244, 250));
+            m_jumpTile->addChild(jump);
+        }
+        auto binding = CCLabelBMFont::create("SPACE / UP / CLICK", "chatFont.fnt");
+        if (binding) {
+            binding->setPosition({37.f, 9.f});
+            binding->setScale(.25f);
+            binding->setColor(ccc3(150, 173, 190));
+            m_jumpTile->addChild(binding);
+        }
+
+        auto cpsTitle = CCLabelBMFont::create("INPUTS / SEC", "chatFont.fnt");
+        if (cpsTitle) {
+            cpsTitle->setAnchorPoint({0.f, .5f});
+            cpsTitle->setPosition({94.f, 43.f});
+            cpsTitle->setScale(.30f);
+            cpsTitle->setColor(ccc3(150, 180, 198));
+            panel->addChild(cpsTitle);
+        }
+        m_cps = CCLabelBMFont::create("0 CPS", "bigFont.fnt");
+        if (m_cps) {
+            m_cps->setAnchorPoint({0.f, .5f});
+            m_cps->setPosition({94.f, 25.f});
+            m_cps->setScale(.43f);
+            m_cps->setColor(ccc3(240, 247, 250));
+            panel->addChild(m_cps);
+        }
+        m_state = CCLabelBMFont::create("RELEASED", "chatFont.fnt");
+        if (m_state) {
+            m_state->setAnchorPoint({0.f, .5f});
+            m_state->setPosition({94.f, 11.f});
+            m_state->setScale(.29f);
+            m_state->setColor(ccc3(145, 166, 184));
+            panel->addChild(m_state);
+        }
+        this->scheduleUpdate();
+        return true;
+    }
+    void update(float dt) override {
+        CCLayer::update(dt);
+        m_refresh += dt;
+        if (m_refresh < .05f) return;
+        m_refresh = 0.f;
+        bool held = hive::jumpHeld;
+        if (m_jumpTile) {
+            m_jumpTile->setColor(held ? ccc3(50, 112, 126) : ccc3(34, 49, 68));
+            m_jumpTile->setOpacity(held ? 255 : 225);
+        }
+        if (m_cps) {
+            auto text = fmt::format("{} CPS", hive::getInputCPS());
+            m_cps->setString(text.c_str());
+        }
+        if (m_state) {
+            m_state->setString(held ? "PRESSED" : "RELEASED");
+            m_state->setColor(held ? ccc3(112, 224, 190) : ccc3(145, 166, 184));
+        }
+    }
+};
+
+void hiveAttachInputMonitor(CCNode* scene) {
+    if (!scene || !hive::getBool("input-monitor-enabled", false)) return;
+    if (scene->getChildByID("hive-input-monitor-overlay"_spr)) return;
+    if (auto overlay = HiveInputMonitorOverlay::create()) scene->addChild(overlay, 10000);
+}
+
+class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
+    void onEnter() {
+        PlayLayer::onEnter();
+        hiveAttachInputMonitor(this);
+    }
+};
+
 class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
