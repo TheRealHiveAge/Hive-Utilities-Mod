@@ -61,82 +61,191 @@ namespace hive {
 class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
+
         auto menu = CCMenu::create();
         auto launch = hive::button("HIVE", this, menu_selector(HiveUtilitiesMenuLayer::onHive));
         if (!menu || !launch) return true;
-        launch->setID("hive-launch-button"_spr);
+
+        launch->setScale(.48f);
+        launch->setColor(ccc3(120, 205, 225));
         menu->addChild(launch);
-        menu->setPosition({72.f, 38.f});
+        menu->setPosition({48.f, 28.f});
         menu->setID("hive-launcher-menu"_spr);
         this->addChild(menu, 100);
 
         if (hive::getBool("widget-enabled", false)) {
-            auto widget = CCLabelBMFont::create("HIVE | Session active", "bigFont.fnt");
+            auto widget = CCLabelBMFont::create("HIVE  /  SESSION ACTIVE", "bigFont.fnt");
             if (widget) {
                 widget->setID("hive-session-widget"_spr);
-                widget->setScale(.35f);
+                widget->setScale(.28f);
+                widget->setColor(ccc3(125, 215, 225));
                 auto size = CCDirector::sharedDirector()->getWinSize();
-                widget->setPosition({size.width / 2.f, size.height - 18.f});
+                widget->setPosition({size.width / 2.f, size.height - 16.f});
                 this->addChild(widget, 99);
             }
         }
         return true;
     }
 
+    void addText(CCNode* parent, char const* value, CCPoint position, float scale, ccColor3B color) {
+        auto label = CCLabelBMFont::create(value, "bigFont.fnt");
+        if (!label) return;
+        label->setAnchorPoint({0.f, .5f});
+        label->setPosition(position);
+        label->setScale(scale);
+        label->setColor(color);
+        parent->addChild(label);
+    }
+
+    void addAction(CCNode* parent, char const* title, char const* subtitle,
+                   CCPoint position, SEL_MenuHandler callback) {
+        auto button = hive::button(title, this, callback);
+        if (!button) return;
+        button->setScale(.48f);
+        button->setColor(ccc3(105, 175, 195));
+        button->setPosition(position);
+        parent->addChild(button);
+
+        auto hint = CCLabelBMFont::create(subtitle, "chatFont.fnt");
+        if (hint) {
+            hint->setAnchorPoint({.5f, 1.f});
+            hint->setPosition({position.x, position.y - 15.f});
+            hint->setScale(.42f);
+            hint->setColor(ccc3(170, 185, 198));
+            parent->addChild(hint);
+        }
+    }
+
     void onHive(CCObject*) {
-        if (auto existing = this->getChildByID("hive-tools-menu"_spr)) {
+        if (auto existing = this->getChildByID("hive-workspace-overlay"_spr)) {
             existing->removeFromParentAndCleanup(true);
             return;
         }
-        auto size = CCDirector::sharedDirector()->getWinSize();
-        auto menu = CCMenu::create();
-        if (!menu) return;
-        menu->setID("hive-tools-menu"_spr);
-        menu->setPosition({size.width / 2.f, size.height / 2.f});
 
-        struct Item { char const* name; SEL_MenuHandler callback; };
-        Item items[] = {
-            {"Dashboard", menu_selector(HiveUtilitiesMenuLayer::onDashboard)},
-            {"Goals", menu_selector(HiveUtilitiesMenuLayer::onGoals)},
-            {"Input Monitor", menu_selector(HiveUtilitiesMenuLayer::onInputMonitor)},
-            {"Trigger Organizer", menu_selector(HiveUtilitiesMenuLayer::onTriggerOrganizer)},
-            {"Build Notes", menu_selector(HiveUtilitiesMenuLayer::onBuildNotes)},
-            {"Modules", menu_selector(HiveUtilitiesMenuLayer::onModules)},
-            {"Themes", menu_selector(HiveUtilitiesMenuLayer::onThemes)},
-            {"Profiles", menu_selector(HiveUtilitiesMenuLayer::onProfiles)},
-            {"Notifications", menu_selector(HiveUtilitiesMenuLayer::onNotifications)},
-            {"Commands", menu_selector(HiveUtilitiesMenuLayer::onCommands)},
-            {"Widgets", menu_selector(HiveUtilitiesMenuLayer::onWidgets)},
-            {"Extensions", menu_selector(HiveUtilitiesMenuLayer::onExtensions)},
-            {"Cloud", menu_selector(HiveUtilitiesMenuLayer::onCloud)},
-            {"Settings", menu_selector(HiveUtilitiesMenuLayer::onSettings)}
-        };
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        auto overlay = CCLayerColor::create(ccc4(5, 9, 18, 205), win.width, win.height);
+        if (!overlay) return;
+        overlay->setID("hive-workspace-overlay"_spr);
+        overlay->setTouchEnabled(true);
 
-        constexpr int columns = 3;
-        constexpr float xGap = 112.f;
-        constexpr float yGap = 45.f;
-        for (int i = 0; i < 14; ++i) {
-            auto item = hive::button(items[i].name, this, items[i].callback);
-            if (!item) continue;
-            item->setScale(.58f);
-            item->setPosition({
-                (static_cast<float>(i % columns) - 1.f) * xGap,
-                (2.f - static_cast<float>(i / columns)) * yGap
-            });
-            menu->addChild(item);
-        }
-        auto close = hive::button("Close", this, menu_selector(HiveUtilitiesMenuLayer::onClose));
+        float panelW = std::min(520.f, win.width - 36.f);
+        float panelH = std::min(310.f, win.height - 30.f);
+        auto panel = CCLayerColor::create(ccc4(20, 29, 43, 255), panelW, panelH);
+        if (!panel) return;
+        panel->setPosition({(win.width - panelW) / 2.f, (win.height - panelH) / 2.f});
+        overlay->addChild(panel);
+
+        auto top = CCLayerColor::create(ccc4(74, 190, 205, 255), panelW, 3.f);
+        top->setAnchorPoint({0.f, 1.f});
+        top->setPosition({0.f, panelH});
+        panel->addChild(top);
+
+        addText(panel, "HIVE UTILITIES", {18.f, panelH - 23.f}, .62f, ccc3(235, 244, 250));
+        addText(panel, "A focused workspace for Geometry Dash", {19.f, panelH - 43.f}, .34f, ccc3(145, 170, 188));
+
+        auto close = hive::button("X", this, menu_selector(HiveUtilitiesMenuLayer::onClose));
         if (close) {
-            close->setScale(.58f);
-            close->setPosition({0.f, -3.f * yGap});
-            menu->addChild(close);
+            close->setScale(.38f);
+            close->setColor(ccc3(205, 125, 135));
+            close->setPosition({panelW - 24.f, panelH - 25.f});
+            panel->addChild(close);
         }
-        this->addChild(menu, 101);
+
+        auto sidebar = CCLayerColor::create(ccc4(14, 21, 33, 255), 116.f, panelH - 70.f);
+        sidebar->setPosition({0.f, 0.f});
+        panel->addChild(sidebar);
+
+        struct Tab { char const* name; SEL_MenuHandler callback; };
+        Tab tabs[] = {
+            {"OVERVIEW", menu_selector(HiveUtilitiesMenuLayer::onTabDashboard)},
+            {"GAMEPLAY", menu_selector(HiveUtilitiesMenuLayer::onTabGameplay)},
+            {"CREATOR", menu_selector(HiveUtilitiesMenuLayer::onTabCreator)},
+            {"SOCIAL", menu_selector(HiveUtilitiesMenuLayer::onTabSocial)},
+            {"EXTENSIONS", menu_selector(HiveUtilitiesMenuLayer::onTabExtensions)},
+            {"SETTINGS", menu_selector(HiveUtilitiesMenuLayer::onTabSettings)}
+        };
+        auto nav = CCMenu::create();
+        nav->setPosition({0.f, 0.f});
+        for (int i = 0; i < 6; ++i) {
+            auto item = hive::button(tabs[i].name, this, tabs[i].callback);
+            if (!item) continue;
+            item->setScale(.34f);
+            item->setColor(i == 0 ? ccc3(95, 190, 205) : ccc3(75, 100, 125));
+            item->setPosition({58.f, panelH - 91.f - i * 36.f});
+            nav->addChild(item);
+        }
+        panel->addChild(nav);
+
+        auto content = CCLayerColor::create(ccc4(25, 36, 52, 255), panelW - 116.f, panelH - 70.f);
+        content->setPosition({116.f, 0.f});
+        content->setID("hive-workspace-content"_spr);
+        panel->addChild(content);
+
+        addText(content, "DASHBOARD", {18.f, panelH - 91.f}, .48f, ccc3(120, 210, 220));
+        addText(content, "Your session at a glance", {18.f, panelH - 111.f}, .32f, ccc3(160, 180, 196));
+
+        auto card1 = CCLayerColor::create(ccc4(34, 49, 68, 255), 174.f, 62.f);
+        card1->setPosition({16.f, panelH - 190.f});
+        content->addChild(card1);
+        addText(card1, "SESSION GOAL", {10.f, 45.f}, .29f, ccc3(140, 185, 205));
+        addText(card1, fmt::format("{} / {}", hive::getInt("goal-progress"), hive::getInt("goal-target", 100)).c_str(),
+                {10.f, 20.f}, .42f, ccc3(240, 245, 250));
+
+        auto card2 = CCLayerColor::create(ccc4(34, 49, 68, 255), 174.f, 62.f);
+        card2->setPosition({202.f, panelH - 190.f});
+        content->addChild(card2);
+        addText(card2, "INPUT EVENTS", {10.f, 45.f}, .29f, ccc3(140, 185, 205));
+        addText(card2, fmt::format("{}  /  {}", hive::inputPresses, hive::inputReleases).c_str(),
+                {10.f, 20.f}, .42f, ccc3(240, 245, 250));
+
+        addText(content, "QUICK ACCESS", {18.f, panelH - 214.f}, .35f, ccc3(150, 185, 200));
+        auto actions = CCMenu::create();
+        actions->setPosition({0.f, 0.f});
+        auto goal = hive::button("SESSION GOALS", this, menu_selector(HiveUtilitiesMenuLayer::onGoals));
+        auto monitor = hive::button("INPUT MONITOR", this, menu_selector(HiveUtilitiesMenuLayer::onInputMonitor));
+        auto notes = hive::button("BUILD NOTES", this, menu_selector(HiveUtilitiesMenuLayer::onBuildNotes));
+        if (goal) { goal->setScale(.36f); goal->setColor(ccc3(80, 155, 180)); goal->setPosition({90.f, 55.f}); actions->addChild(goal); }
+        if (monitor) { monitor->setScale(.36f); monitor->setColor(ccc3(80, 155, 180)); monitor->setPosition({270.f, 55.f}); actions->addChild(monitor); }
+        if (notes) { notes->setScale(.36f); notes->setColor(ccc3(80, 155, 180)); notes->setPosition({180.f, 20.f}); actions->addChild(notes); }
+        content->addChild(actions);
+
+        auto footer = CCLabelBMFont::create("HIVE 2.0   /   LOCAL WORKSPACE", "chatFont.fnt");
+        if (footer) {
+            footer->setAnchorPoint({0.f, .5f});
+            footer->setPosition({18.f, 13.f});
+            footer->setScale(.38f);
+            footer->setColor(ccc3(110, 145, 165));
+            panel->addChild(footer);
+        }
+
+        auto closeMenu = CCMenu::create();
+        auto closeBg = hive::button("CLOSE", this, menu_selector(HiveUtilitiesMenuLayer::onClose));
+        if (closeBg) {
+            closeBg->setScale(.34f);
+            closeBg->setColor(ccc3(90, 115, 140));
+            closeBg->setPosition({panelW - 50.f, 13.f});
+            closeMenu->addChild(closeBg);
+        }
+        closeMenu->setPosition({0.f, 0.f});
+        panel->addChild(closeMenu);
+        this->addChild(overlay, 1000);
     }
 
+    void showSection(char const* title, char const* description, char const* feature1,
+                     SEL_MenuHandler action1, char const* feature2, SEL_MenuHandler action2) {
+        hive::alert(title, fmt::format("{}\n\n{}\n{}", description, feature1, feature2));
+    }
+
+    void onTabDashboard(CCObject*) { hive::alert("Dashboard", "Session summary, recent activity and quick access."); }
+    void onTabGameplay(CCObject*) { hive::alert("Gameplay", "Session Goals and Input Monitor are available from the dashboard."); }
+    void onTabCreator(CCObject*) { hive::alert("Creator", "Build Notes are available. Trigger Organizer awaits verified editor traversal."); }
+    void onTabSocial(CCObject*) { onNotifications(nullptr); }
+    void onTabExtensions(CCObject*) { onExtensions(nullptr); }
+    void onTabSettings(CCObject*) { onSettings(nullptr); }
+
     void onClose(CCObject*) {
-        if (auto menu = this->getChildByID("hive-tools-menu"_spr))
-            menu->removeFromParentAndCleanup(true);
+        if (auto overlay = this->getChildByID("hive-workspace-overlay"_spr))
+            overlay->removeFromParentAndCleanup(true);
     }
 
     void onDashboard(CCObject*) {
