@@ -428,12 +428,11 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
     }
 
     void onInputMonitor(CCObject*) {
-        bool enabled = !hive::getBool("input-monitor-enabled", true);
+        bool enabled = !hive::getBool("input-monitor-enabled", false);
         hive::setBool("input-monitor-enabled", enabled);
-        hive::alert("Input Monitor", fmt::format(
-            "Monitor: {}\nPresses: {}\nReleases: {}\nLast event: {}\n\nInput events are captured from PlayerObject press/release callbacks.",
-            enabled ? "ON" : "OFF", hive::inputPresses, hive::inputReleases, hive::lastInput
-        ));
+        hive::alert("Input Monitor", enabled
+            ? "Enabled. Start or resume a level to show the compact gameplay keystrokes HUD."
+            : "Disabled. The Input Monitor HUD will stay hidden.");
     }
 
     void onTriggerOrganizer(CCObject*) {
@@ -526,20 +525,15 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
 class $modify(HiveInputMonitorPlayer, PlayerObject) {
     bool pushButton(PlayerButton button) {
         bool result = PlayerObject::pushButton(button);
-        if (hive::getBool("input-monitor-enabled", true)) {
-            ++hive::inputPresses;
-            hive::lastInput = fmt::format("Press: button {}", static_cast<int>(button));
+        hive::registerInput(true, button);
+        if (hive::getBool("input-monitor-enabled", false))
             hive::setInt("goal-progress", hive::getInt("goal-progress") + 1);
-        }
         return result;
     }
 
     bool releaseButton(PlayerButton button) {
         bool result = PlayerObject::releaseButton(button);
-        if (hive::getBool("input-monitor-enabled", true)) {
-            ++hive::inputReleases;
-            hive::lastInput = fmt::format("Release: button {}", static_cast<int>(button));
-        }
+        hive::registerInput(false, button);
         return result;
     }
 };
