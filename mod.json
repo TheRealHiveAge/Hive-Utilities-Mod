@@ -4,9 +4,9 @@
     "win": "*",
     "android": "*"
   },
-  "id": "hivedot.hive-utilities",
-  "name": "Hive Utilities",
-  "version": "v1.0.0",
+  "id": "local.geode-mods-workspace",
+  "name": "Hive's Utilities",
+  "version": "v2.0.0",
   "developer": "HiveDot",
   "description": "A modular utility workspace for Geometry Dash.",
   "tags": [
