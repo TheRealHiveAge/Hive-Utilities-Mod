@@ -130,9 +130,12 @@ public:
         this->setID("hive-input-monitor-overlay"_spr);
         constexpr float w = 184.f, h = 82.f;
         this->setContentSize({w, h});
-        this->setPosition({14.f, 14.f});
-        auto panel = CCLayerColor::create(ccc4(10, 17, 28, 230), w, h);
+        this->setAnchorPoint({0.f, 0.f});
+        this->setPosition({14.f, 42.f});
+        auto panel = CCLayerColor::create(ccc4(10, 17, 28, 245), w, h);
         if (!panel) return false;
+        panel->setAnchorPoint({0.f, 0.f});
+        panel->setPosition({0.f, 0.f});
         this->addChild(panel);
         auto accent = CCLayerColor::create(ccc4(83, 199, 213, 255), w, 2.f);
         accent->setPosition({0.f, h - 2.f});
@@ -149,6 +152,7 @@ public:
 
         m_jumpTile = CCLayerColor::create(ccc4(34, 49, 68, 255), 74.f, 38.f);
         if (!m_jumpTile) return false;
+        m_jumpTile->setAnchorPoint({0.f, 0.f});
         m_jumpTile->setPosition({9.f, 10.f});
         panel->addChild(m_jumpTile);
 
@@ -215,16 +219,31 @@ public:
     }
 };
 
-void hiveAttachInputMonitor(CCNode* scene) {
-    if (!scene || !hive::getBool("input-monitor-enabled", false)) return;
-    if (scene->getChildByID("hive-input-monitor-overlay"_spr)) return;
-    if (auto overlay = HiveInputMonitorOverlay::create()) scene->addChild(overlay, 10000);
+void hiveAttachInputMonitor() {
+    if (!hive::getBool("input-monitor-enabled", false)) return;
+    auto scene = CCDirector::sharedDirector()->getRunningScene();
+    if (!scene || scene->getChildByID("hive-input-monitor-overlay"_spr)) return;
+    if (auto overlay = HiveInputMonitorOverlay::create())
+        scene->addChild(overlay, 20000);
+}
+
+void hiveRemoveInputMonitor() {
+    auto scene = CCDirector::sharedDirector()->getRunningScene();
+    if (scene) {
+        if (auto overlay = scene->getChildByID("hive-input-monitor-overlay"_spr))
+            overlay->removeFromParentAndCleanup(true);
+    }
 }
 
 class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
-        hiveAttachInputMonitor(this);
+        hiveAttachInputMonitor();
+    }
+
+    void onExit() {
+        hiveRemoveInputMonitor();
+        PlayLayer::onExit();
     }
 };
 
