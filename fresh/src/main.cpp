@@ -44,7 +44,7 @@ namespace hive {
     void alert(std::string const& title, std::string const& body) {
         setString("notification-last", title + ": " + body);
         setInt("notification-count", getInt("notification-count") + 1);
-        FLAlertLayer::create(title, body, "Close")->show();
+        FLAlertLayer::create(title.c_str(), body, "Close")->show();
     }
     CCMenuItemSpriteExtra* button(char const* text, CCObject* target, SEL_MenuHandler cb) {
         auto sprite = ButtonSprite::create(text);
