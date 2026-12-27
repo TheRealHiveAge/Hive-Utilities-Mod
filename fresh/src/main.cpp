@@ -1,8 +1,11 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <algorithm>
 #include <ctime>
+#include <chrono>
+#include <deque>
 #include <string>
 
 using namespace geode::prelude;
@@ -11,6 +14,29 @@ namespace hive {
     int inputPresses = 0;
     int inputReleases = 0;
     std::string lastInput = "No input recorded";
+    bool jumpHeld = false;
+    std::deque<std::chrono::steady_clock::time_point> inputTimestamps;
+    void registerInput(bool pressed, PlayerButton button) {
+        auto now = std::chrono::steady_clock::now();
+        if (pressed) {
+            ++inputPresses;
+            jumpHeld = true;
+            inputTimestamps.push_back(now);
+            lastInput = "JUMP pressed";
+        } else {
+            ++inputReleases;
+            jumpHeld = false;
+            lastInput = "JUMP released";
+        }
+        while (!inputTimestamps.empty() && now - inputTimestamps.front() > std::chrono::seconds(1))
+            inputTimestamps.pop_front();
+    }
+    int getInputCPS() {
+        auto now = std::chrono::steady_clock::now();
+        while (!inputTimestamps.empty() && now - inputTimestamps.front() > std::chrono::seconds(1))
+            inputTimestamps.pop_front();
+        return static_cast<int>(inputTimestamps.size());
+    }
 
     int getInt(char const* key, int fallback = 0) {
         return Mod::get()->getSavedValue<int>(key, fallback);
