@@ -1,0 +1,35 @@
+name: Build Hive Utilities
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Hive API and Hive Utilities (Windows)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Geode mods
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: "6.1.0"
+          target: Win64
+          build-config: RelWithDebInfo
+          path: .
+
+      - name: Upload Hive packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: hive-utilities-geode-win64
+          path: |
+            **/*.geode
+          if-no-files-found: error
