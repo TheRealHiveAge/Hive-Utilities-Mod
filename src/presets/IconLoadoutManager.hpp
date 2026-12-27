@@ -24,7 +24,7 @@ struct LoadoutApplyResult {
 
 class IconLoadoutManager : public geode::Popup {
 protected:
-    bool init();
+    bool init() override;
 
 public:
     static IconLoadoutManager* create();
