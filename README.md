@@ -1,6 +1,6 @@
 # Hive's Utilities
 
-Mod Geode de qualidade de vida para Geometry Dash, com suporte a Windows e Android usando Geode `6.1.0`.
+Mod Geode de qualidade de vida para Geometry Dash, com suporte a Windows e Android usando Geode `6.2.0`.
 
 ## Pré-requisitos
 
@@ -17,9 +17,9 @@ Baixe o ZIP Linux x86_64 da [página oficial de releases da Geode CLI](https://g
 ```sh
 geode config setup
 geode sdk install
-geode sdk update v6.1.0
+geode sdk update v6.2.0
 geode sdk install-linux
-geode sdk install-binaries --platform win --version 6.1.0
+geode sdk install-binaries --platform win --version 6.2.0
 ```
 
 Confira o caminho do SDK definido por `geode sdk install`. Se não for `$HOME/Documents/Geode`, ajuste `GEODE_SDK` em `geode-env.sh`. Os caminhos de `SPLAT_DIR` e `CMAKE_TOOLCHAIN_FILE` também podem ser ajustados se o SDK Linux foi instalado em outro local.
@@ -80,4 +80,4 @@ A personalização individual altera somente cores RGB primária/secundária; ou
 3. Use o tipo de build `RelWithDebInfo` e o gerador Ninja; não distribua builds `Debug`.
 4. Selecione o alvo `hive_packages` para gerar os dois mods; os artefatos serão copiados para a raiz do projeto.
 
-Os manifestos declaram Geode `6.1.0`; mantenha o SDK nessa mesma versão ao compilar. O ID de `Hive API` é `hivedot.hive-api`, e o ID de `Hive's Utilities` permanece `local.geode-mods-workspace`; o desenvolvedor declarado é HiveDot.
+Os manifestos declaram Geode `6.2.0`; mantenha o SDK nessa mesma versão ao compilar. O ID de `Hive API` é `hivedot.hive-api`, e o ID de `Hive's Utilities` permanece `local.geode-mods-workspace`; o desenvolvedor declarado é HiveDot.
