@@ -196,27 +196,8 @@ void ModMenuLayer::showMainMenu() {
     auto language = hive::i18n::currentLanguage();
     auto panelWidth = m_panelSize.width;
     auto panelHeight = m_panelSize.height;
-    if (auto title = hive::api::createGameLabel(
-        m_panel,
-        "Hive's Utilities",
-        {0.f, panelHeight * .39f},
-        .88f,
-        hive::api::MenuPalette::text,
-        false,
-        panelWidth - 36.f,
-        "goldFont.fnt"
-    )) {
-    }
-    if (auto subtitle = hive::api::createGameLabel(
-        m_panel,
-        hive::i18n::text(hive::i18n::Text::MenuSubtitle, language),
-        {0.f, panelHeight * .30f},
-        .52f,
-        hive::api::MenuPalette::muted,
-        true,
-        panelWidth - 32.f
-    )) {
-    }
+
+
 
 
     auto close = hive::api::createNavigationButton(
@@ -227,8 +208,7 @@ void ModMenuLayer::showMainMenu() {
         false,
         [this] { this->close(); }
     );
-    if (close) {
-    }
+
     this->updateOptions();
 }
 
@@ -253,24 +233,13 @@ void ModMenuLayer::updateOptions() {
     auto language = hive::i18n::currentLanguage();
     if (m_showContributions) {
         auto listWidth = m_panelSize.width - 36.f;
-        if (auto heading = hive::api::createGameLabel(
-            m_optionsContainer,
-            hive::i18n::text(hive::i18n::Text::Contributions, language),
-            {0.f, 0.f},
-            .76f,
-            hive::api::MenuPalette::accentText,
-            false,
-            listWidth,
-            "goldFont.fnt"
-        )) {
-        }
+
         auto contributorPanel = hive::api::createPanel(
             m_optionsContainer,
             {listWidth, std::min(78.f, m_panelSize.height * .25f)},
             {0.f, -m_panelSize.height * .13f}
         );
-        if (contributorPanel) {
-        }
+
         if (auto contributor = hive::api::createGameLabel(
             m_optionsContainer,
             "wChoc",
@@ -280,14 +249,7 @@ void ModMenuLayer::updateOptions() {
         )) {
             contributor->setSkewX(-12.f);
         }
-        if (auto role = hive::api::createGameLabel(
-            m_optionsContainer,
-            hive::i18n::text(hive::i18n::Text::ContributorRole, language),
-            {0.f, -m_panelSize.height * .17f},
-            .5f,
-            hive::api::MenuPalette::muted
-        )) {
-        }
+
         auto back = hive::api::createNavigationButton(
             m_optionsContainer,
             hive::i18n::text(hive::i18n::Text::Back, language),
@@ -299,8 +261,7 @@ void ModMenuLayer::updateOptions() {
                 this->updateOptions();
             }
         );
-        if (back) {
-        }
+
         return;
     }
 
@@ -434,7 +395,7 @@ void ModMenuLayer::updateOptions() {
         contentPadding * 2.f + static_cast<float>(actions.size()) * rowSpacing
     );
     auto scroll = hive::api::createScrollArea(
-        m_panel,
+        m_optionsContainer,
         {listWidth, listHeight},
         {0.f, -m_panelSize.height * .14f},
         contentHeight
@@ -442,7 +403,7 @@ void ModMenuLayer::updateOptions() {
     if (!scroll.view || !scroll.content) {
         return;
     }
-    m_optionNodes.push_back(scroll.view);
+
 
     auto rowTop = contentHeight - contentPadding - 28.f;
     for (auto& action : actions) {
