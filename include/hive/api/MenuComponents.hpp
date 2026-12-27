@@ -94,13 +94,14 @@ inline cocos2d::CCLayerColor* createPanel(
         return nullptr;
     }
     background->setContentSize(size);
+    background->setColor({color.r, color.g, color.b});
+    background->setOpacity(color.a);
     background->setAnchorPoint({.5f, .5f});
     background->setPosition({size.width * .5f, size.height * .5f});
     panel->addChild(background, -1);
     panel->setAnchorPoint({.5f, .5f});
     panel->setPosition(centeredPosition(parent, position));
     parent->addChild(panel);
-    static_cast<void>(color);
     return panel;
 }
 
