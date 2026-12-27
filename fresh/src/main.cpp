@@ -46,15 +46,42 @@ namespace hive {
         setInt("notification-count", getInt("notification-count") + 1);
         FLAlertLayer::create(title.c_str(), body, "Close")->show();
     }
-    CCMenuItemSpriteExtra* button(char const* text, CCObject* target, SEL_MenuHandler cb) {
-        auto sprite = ButtonSprite::create(text);
-        if (!sprite) return nullptr;
-        if (getString("theme", "Violet") == "Midnight") {
-            sprite->setColor(ccc3(170, 150, 220));
-        } else {
-            sprite->setColor(ccc3(235, 175, 245));
-        }
-        return CCMenuItemSpriteExtra::create(sprite, target, cb);
+    // Hive-native control: fixed geometry and no Geode ButtonSprite zoom.
+    CCMenuItemSprite* button(char const* text, CCObject* target, SEL_MenuHandler cb) {
+        auto makeState = [text](ccColor4B background, ccColor3B foreground) -> CCNode* {
+            std::string labelText = text ? text : "";
+            float width = std::clamp(28.f + static_cast<float>(labelText.size()) * 6.2f, 76.f, 148.f);
+            constexpr float height = 24.f;
+            auto root = CCNode::create();
+            if (!root) return nullptr;
+            root->setContentSize({width, height});
+            auto plate = CCLayerColor::create(background, width, height);
+            if (!plate) return nullptr;
+            plate->setAnchorPoint({0.f, 0.f});
+            plate->setPosition({0.f, 0.f});
+            root->addChild(plate);
+            auto edge = CCLayerColor::create(ccc4(92, 202, 214, 255), width, 1.f);
+            if (edge) {
+                edge->setAnchorPoint({0.f, 0.f});
+                edge->setPosition({0.f, height - 1.f});
+                root->addChild(edge);
+            }
+            auto label = CCLabelBMFont::create(labelText.c_str(), "bigFont.fnt");
+            if (label) {
+                label->setPosition({width / 2.f, height / 2.f});
+                label->setScale(.235f);
+                label->setColor(foreground);
+                root->addChild(label);
+            }
+            return root;
+        };
+        bool midnight = getString("theme", "Violet") == "Midnight";
+        auto normal = makeState(midnight ? ccc4(31, 43, 61, 255) : ccc4(35, 48, 68, 255), ccc3(222, 239, 245));
+        auto selected = makeState(midnight ? ccc4(46, 69, 87, 255) : ccc4(49, 76, 91, 255), ccc3(255, 255, 255));
+        if (!normal || !selected) return nullptr;
+        auto item = CCMenuItemSprite::create(normal, selected, target, cb);
+        if (item) item->setAnchorPoint({.5f, .5f});
+        return item;
     }
 }
 
@@ -66,8 +93,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         auto launch = hive::button("HIVE", this, menu_selector(HiveUtilitiesMenuLayer::onHive));
         if (!menu || !launch) return true;
 
-        launch->setScale(.48f);
-        launch->setColor(ccc3(120, 205, 225));
         menu->addChild(launch);
         menu->setPosition({48.f, 28.f});
         menu->setID("hive-launcher-menu"_spr);
@@ -101,8 +126,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
                    CCPoint position, SEL_MenuHandler callback) {
         auto button = hive::button(title, this, callback);
         if (!button) return;
-        button->setScale(.48f);
-        button->setColor(ccc3(105, 175, 195));
         button->setPosition(position);
         parent->addChild(button);
 
@@ -145,8 +168,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
 
         auto close = hive::button("X", this, menu_selector(HiveUtilitiesMenuLayer::onClose));
         if (close) {
-            close->setScale(.38f);
-            close->setColor(ccc3(205, 125, 135));
             close->setPosition({panelW - 24.f, panelH - 25.f});
             panel->addChild(close);
         }
@@ -169,8 +190,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         for (int i = 0; i < 6; ++i) {
             auto item = hive::button(tabs[i].name, this, tabs[i].callback);
             if (!item) continue;
-            item->setScale(.34f);
-            item->setColor(i == 0 ? ccc3(95, 190, 205) : ccc3(75, 100, 125));
             item->setPosition({58.f, panelH - 91.f - i * 36.f});
             nav->addChild(item);
         }
@@ -204,9 +223,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         auto goal = hive::button("SESSION GOALS", this, menu_selector(HiveUtilitiesMenuLayer::onGoals));
         auto monitor = hive::button("INPUT MONITOR", this, menu_selector(HiveUtilitiesMenuLayer::onInputMonitor));
         auto notes = hive::button("BUILD NOTES", this, menu_selector(HiveUtilitiesMenuLayer::onBuildNotes));
-        if (goal) { goal->setScale(.36f); goal->setColor(ccc3(80, 155, 180)); goal->setPosition({90.f, 55.f}); actions->addChild(goal); }
-        if (monitor) { monitor->setScale(.36f); monitor->setColor(ccc3(80, 155, 180)); monitor->setPosition({270.f, 55.f}); actions->addChild(monitor); }
-        if (notes) { notes->setScale(.36f); notes->setColor(ccc3(80, 155, 180)); notes->setPosition({180.f, 20.f}); actions->addChild(notes); }
         content->addChild(actions);
 
         auto footer = CCLabelBMFont::create("HIVE 2.0   /   LOCAL WORKSPACE", "chatFont.fnt");
@@ -221,8 +237,6 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         auto closeMenu = CCMenu::create();
         auto closeBg = hive::button("CLOSE", this, menu_selector(HiveUtilitiesMenuLayer::onClose));
         if (closeBg) {
-            closeBg->setScale(.34f);
-            closeBg->setColor(ccc3(90, 115, 140));
             closeBg->setPosition({panelW - 50.f, 13.f});
             closeMenu->addChild(closeBg);
         }
