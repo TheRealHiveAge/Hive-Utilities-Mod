@@ -719,6 +719,10 @@ class $modify(HiveInputMonitorBaseGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(HiveInputMonitorPauseLayer, PauseLayer) {
+    static void onModify(auto& self) {
+        (void)self.setHookPriorityAfterPost("PauseLayer::customSetup", "geode.node-ids");
+    }
+
     void customSetup() {
         PauseLayer::customSetup();
 
