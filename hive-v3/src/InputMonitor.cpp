@@ -363,7 +363,6 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
             ? marginY
             : bounds.height - renderedHeight - marginY;
 
-        // CCLayer ignores its anchor point for positioning, so place its origin explicitly.
         hud->setPosition({
             std::clamp(requestedX, 0.f, maxX),
             std::clamp(requestedY, 0.f, maxY)
