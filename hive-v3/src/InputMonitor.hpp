@@ -7,4 +7,9 @@ namespace hive::input {
     int pressCount();
     int releaseCount();
     int currentCps();
+    int lifetimePressCount();
+    int bestCps();
+    void resetLifetimeStats();
+    int hudCorner();
+    void setHudCorner(int corner);
 }

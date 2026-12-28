@@ -4,6 +4,7 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <deque>
@@ -14,6 +15,9 @@ using namespace geode::prelude;
 namespace hive::input {
 namespace {
     constexpr char const* enabledKey = "hive-v4.input-monitor.enabled";
+    constexpr char const* cornerKey = "hive-v4.input-monitor.corner";
+    constexpr char const* lifetimePressKey = "hive-v4.stats.lifetime-presses";
+    constexpr char const* bestCpsKey = "hive-v4.stats.best-cps";
 
     enum InputIndex : size_t {
         Jump = 0,
@@ -37,9 +41,17 @@ namespace {
         recentPresses.clear();
     }
 
+    int cpsNow() {
+        auto now = std::chrono::steady_clock::now();
+        while (!recentPresses.empty() &&
+               now - recentPresses.front() > std::chrono::seconds(1)) {
+            recentPresses.pop_front();
+        }
+        return static_cast<int>(recentPresses.size());
+    }
+
     void registerGameInput(bool down, int button, bool isPlayer1, bool platformer) {
         if (button < 1 || button > 3) return;
-
         if (!platformer && button != 1) return;
 
         auto input = static_cast<size_t>(button - 1);
@@ -51,22 +63,21 @@ namespace {
         if (down) {
             ++totalPresses;
             recentPresses.push_back(std::chrono::steady_clock::now());
-            Mod::get()->setSavedValue<int>(
-                "hive-v4.session-goal.progress",
-                Mod::get()->getSavedValue<int>("hive-v4.session-goal.progress", 0) + 1
-            );
+
+            auto mod = Mod::get();
+            if (mod) {
+                int lifetime = mod->getSavedValue<int>(lifetimePressKey, 0) + 1;
+                mod->setSavedValue<int>(lifetimePressKey, lifetime);
+                int best = mod->getSavedValue<int>(bestCpsKey, 0);
+                int current = cpsNow();
+                if (current > best) mod->setSavedValue<int>(bestCpsKey, current);
+
+                int progress = mod->getSavedValue<int>("hive-v4.session-goal.progress", 0) + 1;
+                mod->setSavedValue<int>("hive-v4.session-goal.progress", progress);
+            }
         } else {
             ++totalReleases;
         }
-    }
-
-    int cpsNow() {
-        auto now = std::chrono::steady_clock::now();
-        while (!recentPresses.empty() &&
-               now - recentPresses.front() > std::chrono::seconds(1)) {
-            recentPresses.pop_front();
-        }
-        return static_cast<int>(recentPresses.size());
     }
 
     CCLabelBMFont* makeLabel(
@@ -75,10 +86,15 @@ namespace {
         CCPoint position,
         float scale,
         ccColor3B color,
-        char const* font = "bigFont.fnt"
+        char const* font = "bigFont.fnt",
+        float maxWidth = 0.f
     ) {
+        if (!parent) return nullptr;
         auto label = CCLabelBMFont::create(text.c_str(), font);
         if (!label) return nullptr;
+        if (maxWidth > 0.f && label->getContentSize().width > 0.f) {
+            scale = std::min(scale, maxWidth / label->getContentSize().width);
+        }
         label->setAnchorPoint({0.f, .5f});
         label->setPosition(position);
         label->setScale(scale);
@@ -109,8 +125,9 @@ namespace {
     public:
         static InputMonitorHUD* create(bool platformer) {
             auto node = new InputMonitorHUD();
+            if (!node) return nullptr;
             node->platformer = platformer;
-            if (node && node->init()) {
+            if (node->init()) {
                 node->autorelease();
                 return node;
             }
@@ -121,9 +138,8 @@ namespace {
         bool init() override {
             if (!CCLayer::init()) return false;
 
-            float width = platformer ? 302.f : 238.f;
-            constexpr float height = 112.f;
-
+            const float width = platformer ? 344.f : 286.f;
+            const float height = platformer ? 132.f : 122.f;
             setID("hive-v4-input-monitor-hud"_spr);
             setContentSize({width, height});
             setAnchorPoint({0.f, 1.f});
@@ -133,66 +149,69 @@ namespace {
             background->setContentSize({width, height});
             background->setAnchorPoint({0.f, 0.f});
             background->setPosition({0.f, 0.f});
-            background->setOpacity(238);
+            background->setOpacity(245);
             addChild(background);
 
-            makeLabel(background,
-                platformer ? "INPUT MONITOR  /  PLATFORMER" : "INPUT MONITOR",
-                {12.f, 94.f}, platformer ? .36f : .42f,
-                ccc3(255, 255, 255), "goldFont.fnt");
-
             if (platformer) {
-                leftButton = makeKeySprite("LEFT", .48f);
-                jumpButton = makeKeySprite("JUMP", .48f);
-                rightButton = makeKeySprite("RIGHT", .48f);
+                makeLabel(background, "INPUT MONITOR  /  PLATFORMER",
+                    {14.f, 112.f}, .48f, ccc3(255, 255, 255),
+                    "goldFont.fnt", width - 28.f);
+
+                leftButton = makeKeySprite("LEFT", .56f);
+                jumpButton = makeKeySprite("JUMP", .56f);
+                rightButton = makeKeySprite("RIGHT", .56f);
 
                 if (leftButton) {
-                    leftButton->setPosition({53.f, 61.f});
+                    leftButton->setPosition({57.f, 79.f});
                     background->addChild(leftButton);
                 }
                 if (jumpButton) {
-                    jumpButton->setPosition({151.f, 61.f});
+                    jumpButton->setPosition({172.f, 79.f});
                     background->addChild(jumpButton);
                 }
                 if (rightButton) {
-                    rightButton->setPosition({249.f, 61.f});
+                    rightButton->setPosition({287.f, 79.f});
                     background->addChild(rightButton);
                 }
 
-                makeLabel(background, "CPS", {14.f, 27.f}, .28f,
+                makeLabel(background, "CPS", {14.f, 43.f}, .38f,
                     ccc3(255, 225, 110), "goldFont.fnt");
-                cpsLabel = makeLabel(background, "0", {56.f, 27.f}, .36f,
+                cpsLabel = makeLabel(background, "0", {59.f, 43.f}, .46f,
                     ccc3(255, 255, 255), "bigFont.fnt");
-
-                makeLabel(background, "TOTAL", {105.f, 27.f}, .28f,
+                makeLabel(background, "TOTAL", {120.f, 43.f}, .38f,
                     ccc3(255, 225, 110), "goldFont.fnt");
-                totalLabel = makeLabel(background, "0", {157.f, 27.f}, .36f,
+                totalLabel = makeLabel(background, "0", {181.f, 43.f}, .46f,
                     ccc3(255, 255, 255), "bigFont.fnt");
-
-                releaseLabel = makeLabel(background, "UP 0", {205.f, 27.f}, .28f,
-                    ccc3(230, 230, 230), "chatFont.fnt");
+                releaseLabel = makeLabel(background, "UP 0", {239.f, 43.f}, .38f,
+                    ccc3(230, 230, 230), "chatFont.fnt", width - 250.f);
                 playersLabel = makeLabel(background, "P1 L-J-R: 000   P2: 000",
-                    {14.f, 10.f}, .22f, ccc3(230, 230, 230), "chatFont.fnt");
+                    {14.f, 17.f}, .34f, ccc3(230, 230, 230),
+                    "chatFont.fnt", width - 28.f);
             } else {
-                jumpButton = makeKeySprite("JUMP", .62f);
+                makeLabel(background, "INPUT MONITOR",
+                    {14.f, 101.f}, .50f, ccc3(255, 255, 255),
+                    "goldFont.fnt", width - 28.f);
+
+                jumpButton = makeKeySprite("JUMP", .68f);
                 if (jumpButton) {
-                    jumpButton->setPosition({58.f, 54.f});
+                    jumpButton->setPosition({65.f, 63.f});
                     background->addChild(jumpButton);
                 }
 
-                makeLabel(background, "CPS", {117.f, 67.f}, .30f,
+                makeLabel(background, "CPS", {145.f, 79.f}, .38f,
                     ccc3(255, 225, 110), "goldFont.fnt");
-                makeLabel(background, "TOTAL", {180.f, 67.f}, .30f,
+                makeLabel(background, "TOTAL", {214.f, 79.f}, .38f,
                     ccc3(255, 225, 110), "goldFont.fnt");
-
-                cpsLabel = makeLabel(background, "0", {117.f, 43.f}, .48f,
+                cpsLabel = makeLabel(background, "0", {145.f, 51.f}, .55f,
                     ccc3(255, 255, 255), "bigFont.fnt");
-                totalLabel = makeLabel(background, "0", {180.f, 43.f}, .48f,
+                totalLabel = makeLabel(background, "0", {214.f, 51.f}, .55f,
                     ccc3(255, 255, 255), "bigFont.fnt");
-                releaseLabel = makeLabel(background, "RELEASES  0", {117.f, 20.f}, .27f,
-                    ccc3(230, 230, 230), "chatFont.fnt");
-                playersLabel = makeLabel(background, "P1 UP  /  P2 UP", {12.f, 13.f}, .26f,
-                    ccc3(230, 230, 230), "chatFont.fnt");
+                releaseLabel = makeLabel(background, "RELEASES  0",
+                    {145.f, 24.f}, .36f, ccc3(230, 230, 230),
+                    "chatFont.fnt", width - 157.f);
+                playersLabel = makeLabel(background, "P1 UP  /  P2 UP",
+                    {14.f, 17.f}, .36f, ccc3(230, 230, 230),
+                    "chatFont.fnt", 125.f);
             }
 
             scheduleUpdate();
@@ -272,6 +291,31 @@ int releaseCount() {
 int currentCps() {
     return cpsNow();
 }
+
+int lifetimePressCount() {
+    return Mod::get()->getSavedValue<int>(lifetimePressKey, 0);
+}
+
+int bestCps() {
+    return Mod::get()->getSavedValue<int>(bestCpsKey, 0);
+}
+
+void resetLifetimeStats() {
+    Mod::get()->setSavedValue<int>(lifetimePressKey, 0);
+    Mod::get()->setSavedValue<int>(bestCpsKey, 0);
+    totalPresses = 0;
+    totalReleases = 0;
+    recentPresses.clear();
+    pressedInputs = {};
+}
+
+int hudCorner() {
+    return std::clamp(Mod::get()->getSavedValue<int>(cornerKey, 0), 0, 3);
+}
+
+void setHudCorner(int corner) {
+    Mod::get()->setSavedValue<int>(cornerKey, std::clamp(corner, 0, 3));
+}
 }
 
 class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
@@ -289,8 +333,15 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
             return;
         }
 
-        auto win = CCDirector::sharedDirector()->getWinSize();
-        hud->setPosition({12.f, win.height - 28.f});
+        const auto win = CCDirector::sharedDirector()->getWinSize();
+        const int corner = hive::input::hudCorner();
+        const bool right = corner == 1 || corner == 3;
+        const bool bottom = corner == 2 || corner == 3;
+        hud->setAnchorPoint({right ? 1.f : 0.f, bottom ? 0.f : 1.f});
+        hud->setPosition({
+            right ? win.width - 14.f : 14.f,
+            bottom ? 14.f : win.height - 14.f
+        });
         hud->setZOrder(1000);
         hud->setVisible(true);
 
