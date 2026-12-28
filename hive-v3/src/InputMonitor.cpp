@@ -425,7 +425,7 @@ namespace {
                 || point.y < origin.y - 8.f || point.y > top + 8.f) {
                 return false;
             }
-            m_dragOffset = {point.x - origin.x, point.y - origin.y};
+            m_dragOffset = CCPoint(point.x - origin.x, point.y - origin.y);
             m_dragging = true;
             return true;
         }
@@ -679,9 +679,9 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
         if (auto existing = hudParent->getChildByID("hive-v4-input-monitor-hud"_spr)) {
             existing->removeFromParentAndCleanup(true);
         }
-        activeHud = hud;
-        activeHudParent = hudParent;
-        applyHudTransform(hud, hudParent);
+        hive::input::activeHud = hud;
+        hive::input::activeHudParent = hudParent;
+        hive::input::applyHudTransform(hud, hudParent);
         hud->setZOrder(1000);
         hud->setVisible(true);
         hudParent->addChild(hud, 10000);
