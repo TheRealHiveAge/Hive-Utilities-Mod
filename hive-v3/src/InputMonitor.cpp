@@ -111,19 +111,54 @@ namespace {
         return ButtonSprite::create(text.c_str(), "goldFont.fnt", "GJ_button_01.png", scale);
     }
 
+    CCScale9Sprite* makeKeycap(
+        CCNode* parent,
+        std::string const& caption,
+        CCPoint center,
+        CCSize size
+    ) {
+        if (!parent) return nullptr;
+
+        auto key = CCScale9Sprite::create("square02b_small.png");
+        if (!key) return nullptr;
+        key->setContentSize(size);
+        key->setPosition(center);
+        key->setColor(ccc3(105, 112, 125));
+        key->setOpacity(215);
+        parent->addChild(key, 2);
+
+        auto label = CCLabelBMFont::create(caption.c_str(), "chatFont.fnt");
+        if (label) {
+            label->setPosition({size.width * .5f, size.height * .5f});
+            label->setScale(.46f);
+            label->setColor(ccc3(255, 255, 255));
+            key->addChild(label, 3);
+        }
+        return key;
+    }
+
     class InputMonitorHUD final : public CCLayer {
-        ButtonSprite* jumpButton = nullptr;
-        ButtonSprite* leftButton = nullptr;
-        ButtonSprite* rightButton = nullptr;
+        std::array<std::array<CCScale9Sprite*, InputCount>, 2> keycaps{};
         CCLabelBMFont* cpsLabel = nullptr;
         CCLabelBMFont* totalLabel = nullptr;
-        CCLabelBMFont* releaseLabel = nullptr;
-        CCLabelBMFont* playersLabel = nullptr;
         bool platformer = false;
         float elapsed = 0.f;
 
-        void setKeyState(ButtonSprite* key, bool down) {
-            if (key) key->setColor(down ? ccc3(145, 255, 155) : ccc3(255, 255, 255));
+        void setKeyState(CCScale9Sprite* key, bool down) {
+            if (!key) return;
+            key->setColor(down ? ccc3(66, 185, 102) : ccc3(105, 112, 125));
+            key->setOpacity(down ? 255 : 215);
+        }
+
+        void addStatsRow(CCNode* parent, float y) {
+            makeLabel(parent, "CPS", {10.f, y}, .40f,
+                ccc3(255, 220, 105), "goldFont.fnt");
+            cpsLabel = makeLabel(parent, "0", {45.f, y}, .53f,
+                ccc3(255, 255, 255), "bigFont.fnt");
+            makeLabel(parent, "TOTAL", {104.f, y}, .40f,
+                ccc3(255, 220, 105), "goldFont.fnt");
+            totalLabel = makeLabel(parent, "0", {158.f, y}, .53f,
+                ccc3(255, 255, 255), "bigFont.fnt");
         }
 
     public:
@@ -142,8 +177,8 @@ namespace {
         bool init() override {
             if (!CCLayer::init()) return false;
 
-            const float width = platformer ? 344.f : 286.f;
-            const float height = platformer ? 132.f : 122.f;
+            const float width = 202.f;
+            const float height = platformer ? 100.f : 72.f;
             setID("hive-v4-input-monitor-hud"_spr);
             setContentSize({width, height});
             setAnchorPoint({0.f, 1.f});
@@ -153,69 +188,47 @@ namespace {
             background->setContentSize({width, height});
             background->setAnchorPoint({0.f, 0.f});
             background->setPosition({0.f, 0.f});
-            background->setOpacity(245);
+            background->setColor(ccc3(30, 34, 42));
+            background->setOpacity(225);
             addChild(background);
 
             if (platformer) {
-                makeLabel(background, "INPUT MONITOR  /  PLATFORMER",
-                    {14.f, 112.f}, .48f, ccc3(255, 255, 255),
-                    "goldFont.fnt", width - 28.f);
+                constexpr float firstRowY = 76.f;
+                constexpr float secondRowY = 49.f;
 
-                leftButton = makeKeySprite("LEFT", .56f);
-                jumpButton = makeKeySprite("JUMP", .56f);
-                rightButton = makeKeySprite("RIGHT", .56f);
+                makeLabel(background, "P1", {10.f, firstRowY}, .40f,
+                    ccc3(255, 225, 120), "goldFont.fnt");
+                makeLabel(background, "P2", {10.f, secondRowY}, .40f,
+                    ccc3(255, 225, 120), "goldFont.fnt");
 
-                if (leftButton) {
-                    leftButton->setPosition({57.f, 79.f});
-                    background->addChild(leftButton);
-                }
-                if (jumpButton) {
-                    jumpButton->setPosition({172.f, 79.f});
-                    background->addChild(jumpButton);
-                }
-                if (rightButton) {
-                    rightButton->setPosition({287.f, 79.f});
-                    background->addChild(rightButton);
-                }
+                const std::array<float, InputCount> xPositions{58.f, 106.f, 156.f};
+                const std::array<std::string, InputCount> captions{"LEFT", "JUMP", "RIGHT"};
+                const std::array<CCSize, InputCount> sizes{
+                    CCSize{43.f, 22.f}, CCSize{45.f, 22.f}, CCSize{45.f, 22.f}
+                };
 
-                makeLabel(background, "CPS", {14.f, 43.f}, .38f,
-                    ccc3(255, 225, 110), "goldFont.fnt");
-                cpsLabel = makeLabel(background, "0", {59.f, 43.f}, .46f,
-                    ccc3(255, 255, 255), "bigFont.fnt");
-                makeLabel(background, "TOTAL", {120.f, 43.f}, .38f,
-                    ccc3(255, 225, 110), "goldFont.fnt");
-                totalLabel = makeLabel(background, "0", {181.f, 43.f}, .46f,
-                    ccc3(255, 255, 255), "bigFont.fnt");
-                releaseLabel = makeLabel(background, "UP 0", {239.f, 43.f}, .38f,
-                    ccc3(230, 230, 230), "chatFont.fnt", width - 250.f);
-                playersLabel = makeLabel(background, "P1 L-J-R: 000   P2: 000",
-                    {14.f, 17.f}, .34f, ccc3(230, 230, 230),
-                    "chatFont.fnt", width - 28.f);
+                for (size_t input = 0; input < InputCount; ++input) {
+                    keycaps[0][input] = makeKeycap(
+                        background, captions[input], {xPositions[input], firstRowY}, sizes[input]
+                    );
+                    keycaps[1][input] = makeKeycap(
+                        background, captions[input], {xPositions[input], secondRowY}, sizes[input]
+                    );
+                }
+                addStatsRow(background, 18.f);
             } else {
-                makeLabel(background, "INPUT MONITOR",
-                    {14.f, 101.f}, .50f, ccc3(255, 255, 255),
-                    "goldFont.fnt", width - 28.f);
+                makeLabel(background, "P1", {10.f, 49.f}, .40f,
+                    ccc3(255, 225, 120), "goldFont.fnt");
+                makeLabel(background, "P2", {108.f, 49.f}, .40f,
+                    ccc3(255, 225, 120), "goldFont.fnt");
 
-                jumpButton = makeKeySprite("JUMP", .68f);
-                if (jumpButton) {
-                    jumpButton->setPosition({65.f, 63.f});
-                    background->addChild(jumpButton);
-                }
-
-                makeLabel(background, "CPS", {145.f, 79.f}, .38f,
-                    ccc3(255, 225, 110), "goldFont.fnt");
-                makeLabel(background, "TOTAL", {214.f, 79.f}, .38f,
-                    ccc3(255, 225, 110), "goldFont.fnt");
-                cpsLabel = makeLabel(background, "0", {145.f, 51.f}, .55f,
-                    ccc3(255, 255, 255), "bigFont.fnt");
-                totalLabel = makeLabel(background, "0", {214.f, 51.f}, .55f,
-                    ccc3(255, 255, 255), "bigFont.fnt");
-                releaseLabel = makeLabel(background, "RELEASES  0",
-                    {145.f, 24.f}, .36f, ccc3(230, 230, 230),
-                    "chatFont.fnt", width - 157.f);
-                playersLabel = makeLabel(background, "P1 UP  /  P2 UP",
-                    {14.f, 17.f}, .36f, ccc3(230, 230, 230),
-                    "chatFont.fnt", 125.f);
+                keycaps[0][Jump] = makeKeycap(
+                    background, "JUMP", {62.f, 49.f}, {52.f, 24.f}
+                );
+                keycaps[1][Jump] = makeKeycap(
+                    background, "JUMP", {160.f, 49.f}, {52.f, 24.f}
+                );
+                addStatsRow(background, 17.f);
             }
 
             scheduleUpdate();
@@ -228,17 +241,11 @@ namespace {
             if (elapsed < .05f) return;
             elapsed = 0.f;
 
-            const bool p1Jump = pressedInputs[0][Jump];
-            const bool p2Jump = pressedInputs[1][Jump];
-            const bool p1Left = pressedInputs[0][Left];
-            const bool p2Left = pressedInputs[1][Left];
-            const bool p1Right = pressedInputs[0][Right];
-            const bool p2Right = pressedInputs[1][Right];
-
-            setKeyState(jumpButton, p1Jump || p2Jump);
-            if (platformer) {
-                setKeyState(leftButton, p1Left || p2Left);
-                setKeyState(rightButton, p1Right || p2Right);
+            const size_t visibleInputs = platformer ? InputCount : 1;
+            for (size_t player = 0; player < 2; ++player) {
+                for (size_t input = 0; input < visibleInputs; ++input) {
+                    setKeyState(keycaps[player][input], pressedInputs[player][input]);
+                }
             }
 
             if (cpsLabel) {
@@ -248,25 +255,6 @@ namespace {
             if (totalLabel) {
                 auto value = fmt::format("{}", totalPresses);
                 totalLabel->setString(value.c_str());
-            }
-            if (releaseLabel) {
-                auto value = platformer
-                    ? fmt::format("UP {}", totalReleases)
-                    : fmt::format("RELEASES  {}", totalReleases);
-                releaseLabel->setString(value.c_str());
-            }
-            if (playersLabel) {
-                auto value = platformer
-                    ? fmt::format("P1 L-J-R: {}{}{}   P2: {}{}{}",
-                        p1Left ? "1" : "0", p1Jump ? "1" : "0", p1Right ? "1" : "0",
-                        p2Left ? "1" : "0", p2Jump ? "1" : "0", p2Right ? "1" : "0")
-                    : fmt::format("P1 {}  /  P2 {}",
-                        p1Jump ? "DOWN" : "UP", p2Jump ? "DOWN" : "UP");
-                playersLabel->setString(value.c_str());
-                const bool anyDown = p1Jump || p2Jump || p1Left || p2Left || p1Right || p2Right;
-                playersLabel->setColor(anyDown
-                    ? ccc3(145, 255, 155)
-                    : ccc3(230, 230, 230));
             }
         }
     };
