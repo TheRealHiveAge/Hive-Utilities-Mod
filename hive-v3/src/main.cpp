@@ -192,7 +192,8 @@ public:
         setID("hive-v3-input-monitor"_spr);
         setContentSize({w, h});
         setAnchorPoint({0.f, 0.f});
-        setPosition({18.f, 42.f});
+        auto visibleOrigin = CCDirector::sharedDirector()->getVisibleOrigin();
+        setPosition({visibleOrigin.x + 18.f, visibleOrigin.y + 42.f});
 
         auto panel = CCLayerColor::create(ccc4(8, 14, 24, 245), w, h);
         if (!panel) return false;
@@ -204,7 +205,7 @@ public:
         top->setPosition({0.f, h - 3.f});
         panel->addChild(top);
 
-        hivev3::addLabel(panel, "INPUT MONITOR", {11.f, 85.f}, .32f, ccc3(110, 211, 225));
+        hivev3::addLabel(panel, "INPUT MONITOR", {11.f, 85.f}, .38f, ccc3(110, 211, 225));
         hivev3::addLabel(panel, "GEOMETRY DASH  /  LIVE INPUT", {11.f, 69.f}, .20f,
             ccc3(143, 168, 186), "chatFont.fnt");
 
@@ -217,7 +218,7 @@ public:
         auto jumpText = CCLabelBMFont::create("JUMP", "bigFont.fnt");
         if (jumpText) {
             jumpText->setPosition({41.f, 28.f});
-            jumpText->setScale(.38f);
+            jumpText->setScale(.43f);
             jumpText->setColor(ccc3(241, 246, 249));
             m_jump->addChild(jumpText);
         }
@@ -230,9 +231,9 @@ public:
         }
 
         hivev3::addLabel(panel, "RATE", {107.f, 52.f}, .21f, ccc3(145, 176, 193), "chatFont.fnt");
-        m_rate = hivev3::addLabel(panel, "0 CPS", {107.f, 32.f}, .43f, ccc3(240, 246, 249));
+        m_rate = hivev3::addLabel(panel, "0 CPS", {107.f, 32.f}, .40f, ccc3(240, 246, 249));
         hivev3::addLabel(panel, "TOTAL", {174.f, 52.f}, .21f, ccc3(145, 176, 193), "chatFont.fnt");
-        m_total = hivev3::addLabel(panel, "0", {174.f, 32.f}, .43f, ccc3(240, 246, 249));
+        m_total = hivev3::addLabel(panel, "0", {174.f, 32.f}, .40f, ccc3(240, 246, 249));
         m_state = hivev3::addLabel(panel, "RELEASED", {107.f, 14.f}, .22f, ccc3(145, 176, 193), "chatFont.fnt");
 
         scheduleUpdate();
@@ -270,8 +271,9 @@ class HiveWorkspace final : public CCLayer {
     int m_pageIndex = 0;
 
     void pageTitle(std::string const& title, std::string const& subtitle) {
-        hivev3::addLabel(m_page, title, {24.f, 300.f}, .53f, hivev3::accent());
-        hivev3::addLabel(m_page, subtitle, {25.f, 276.f}, .26f,
+        float pageH = m_page->getContentSize().height;
+        hivev3::addLabel(m_page, title, {28.f, pageH - 48.f}, .48f, hivev3::accent());
+        hivev3::addLabel(m_page, subtitle, {29.f, pageH - 73.f}, .23f,
             ccc3(158, 180, 196), "chatFont.fnt");
     }
 
@@ -332,9 +334,12 @@ public:
 
     bool init() override {
         if (!CCLayer::init()) return false;
-        auto win = CCDirector::sharedDirector()->getWinSize();
+        auto director = CCDirector::sharedDirector();
+        auto win = director->getVisibleSize();
+        auto origin = director->getVisibleOrigin();
         setID("hive-v3-workspace"_spr);
         setContentSize(win);
+        setPosition(origin);
         setAnchorPoint({0.f, 0.f});
 
         auto dim = CCLayerColor::create(ccc4(2, 6, 12, 215), win.width, win.height);
@@ -342,10 +347,10 @@ public:
         dim->setAnchorPoint({0.f, 0.f});
         addChild(dim);
 
-        float panelW = std::min(900.f, win.width - 60.f);
-        float panelH = std::min(560.f, win.height - 54.f);
-        if (panelW < 540.f) panelW = win.width - 24.f;
-        if (panelH < 380.f) panelH = win.height - 24.f;
+        float panelW = std::min(1040.f, win.width * .92f);
+        float panelH = std::min(640.f, win.height * .88f);
+        panelW = std::max(420.f, panelW);
+        panelH = std::max(320.f, panelH);
 
         m_panel = CCLayerColor::create(hivev3::panelColor(), panelW, panelH);
         if (!m_panel) return false;
@@ -373,7 +378,7 @@ public:
             m_panel->addChild(closeMenu, 10);
         }
 
-        constexpr float sideW = 176.f;
+        float sideW = std::clamp(panelW * .19f, 142.f, 190.f);
         auto side = CCLayerColor::create(ccc4(10, 17, 28, 255), sideW, panelH - 82.f);
         side->setAnchorPoint({0.f, 0.f});
         m_panel->addChild(side);
@@ -392,7 +397,7 @@ public:
         for (int i = 0; i < 6; ++i) {
             auto item = hivev3::makeButton(tabs[i].name, this, tabs[i].callback, 146.f, 34.f);
             if (!item) continue;
-            item->setPosition({sideW / 2.f, panelH - 116.f - i * 52.f});
+            item->setPosition({sideW / 2.f, panelH - 112.f - i * 54.f});
             nav->addChild(item);
         }
         m_panel->addChild(nav, 5);
@@ -409,21 +414,30 @@ public:
     void dashboard() {
         pageTitle("DASHBOARD", "YOUR SESSION AT A GLANCE");
         float hostW = m_page->getContentSize().width;
-        float half = (hostW - 70.f) / 2.f;
-        card({24.f, 175.f}, {half, 92.f}, "SESSION GOAL",
+        float hostH = m_page->getContentSize().height;
+        float margin = 28.f;
+        float gap = 20.f;
+        float cardW = (hostW - margin * 2.f - gap) / 2.f;
+        float cardY = hostH - 218.f;
+        card({margin, cardY}, {cardW, 104.f}, "SESSION GOAL",
             fmt::format("{}/{}", hivev3::getInt(hivev3::GOAL_PROGRESS),
                 hivev3::getInt(hivev3::GOAL_TARGET, 100)));
-        card({46.f + half, 175.f}, {half, 92.f}, "INPUT EVENTS",
+        card({margin + cardW + gap, cardY}, {cardW, 104.f}, "INPUT EVENTS",
             fmt::format("{} PRESSES", hivev3::presses));
-        hivev3::addLabel(m_page, "QUICK ACTIONS", {24.f, 144.f}, .27f,
+        hivev3::addLabel(m_page, "QUICK ACTIONS", {margin, cardY - 42.f}, .27f,
             ccc3(153, 184, 199), "chatFont.fnt");
-        pageButton("INPUT MONITOR", menu_selector(HiveWorkspace::toggleInput), {112.f, 96.f});
-        pageButton("SESSION GOAL", menu_selector(HiveWorkspace::cycleGoal), {310.f, 96.f});
-        pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveNote), {112.f, 52.f});
+        float rowY = cardY - 100.f;
+        float actionW = std::min(220.f, (hostW - margin * 2.f - 24.f) / 2.f);
+        pageButton("INPUT MONITOR", menu_selector(HiveWorkspace::toggleInput),
+            {margin + actionW / 2.f, rowY}, actionW);
+        pageButton("SESSION GOAL", menu_selector(HiveWorkspace::cycleGoal),
+            {margin + actionW + 24.f + actionW / 2.f, rowY}, actionW);
+        pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveNote),
+            {margin + actionW / 2.f, rowY - 52.f}, actionW);
         hivev3::addLabel(m_page, fmt::format("{}  /  {}",
             hivev3::getString(hivev3::PROFILE, "Default"),
             hivev3::getString(hivev3::THEME, "Obsidian")),
-            {24.f, 18.f}, .22f, ccc3(137, 160, 177), "chatFont.fnt");
+            {margin, 18.f}, .22f, ccc3(137, 160, 177), "chatFont.fnt");
     }
 
     void gameplay() {
@@ -575,30 +589,23 @@ class $modify(HiveUtilitiesPlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
         hivev3::beginLevel();
-
-        // Attach directly to PlayLayer, not to the pre-transition running scene.
-        // The HUD is also checked in update in case PlayLayer enters before its
-        // child tree is ready on a particular platform.
-        if (hivev3::enabled()) attachInputMonitor();
     }
+};
 
-    void update(float dt) {
-        PlayLayer::update(dt);
-        if (hivev3::enabled()) attachInputMonitor();
-    }
+class $modify(HiveUtilitiesUILayer, UILayer) {
+    void onEnter() {
+        UILayer::onEnter();
+        if (!hivev3::enabled()) return;
+        if (getChildByID("hive-v3-input-monitor"_spr)) return;
 
-    void attachInputMonitor() {
-        // UILayer is Geometry Dash's screen-space gameplay UI. Attaching to
-        // PlayLayer puts the HUD under gameplay transforms and can hide it.
-        auto ui = UILayer::get();
-        if (!ui || ui->getChildByID("hive-v3-input-monitor"_spr)) return;
         auto hud = HiveInputMonitorHUD::create();
         if (!hud) {
             log::error("Hive Utilities v3: Input Monitor HUD creation failed.");
             return;
         }
-        ui->addChild(hud, 100000);
-        log::info("Hive Utilities v3: Input Monitor HUD attached to UILayer.");
+        hud->setVisible(true);
+        addChild(hud, 100000);
+        log::info("Hive Utilities v3: Input Monitor HUD attached to active UILayer.");
     }
 };
 
