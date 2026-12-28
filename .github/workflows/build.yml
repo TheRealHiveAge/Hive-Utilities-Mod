@@ -1,9 +1,9 @@
-name: Clean Hive Utilities Build
+name: Hive Utilities v3 - Geode 6.2.0
 
 on:
   push:
     branches:
-      - rewrite/clean-geode-6.2
+      - rewrite/hive-utilities-v3
   pull_request:
     branches:
       - main
@@ -18,7 +18,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
         with:
@@ -26,10 +25,9 @@ jobs:
           target: Win64
           build-config: RelWithDebInfo
           path: .
-
-      - name: Upload package
+      - name: Upload Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: hive-utilities-geode-6.2.0
+          name: hive-utilities-v3-geode-6.2.0
           path: "**/*.geode"
           if-no-files-found: error
