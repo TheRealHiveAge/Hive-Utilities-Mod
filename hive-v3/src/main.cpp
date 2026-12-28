@@ -126,7 +126,8 @@ namespace hive {
         auto panel = CCScale9Sprite::create("square02b_small.png");
         if (!panel) return nullptr;
         panel->setContentSize(size);
-        panel->setOpacity(opacity);
+        panel->setOpacity(0);
+        static_cast<void>(opacity);
         return panel;
     }
 
@@ -526,14 +527,6 @@ public:
         calculateLayout();
         setTitle("HIVE UTILITIES", "goldFont.fnt", .82f, 18.f);
         setKeypadEnabled(true);
-
-        auto pageBg = CCScale9Sprite::create("square02b_small.png");
-        if (pageBg) {
-            pageBg->setContentSize({m_pageWidth + 18.f, m_pageHeight});
-            pageBg->setPosition({m_pageX + m_pageWidth * .5f, m_popupHeight * .5f});
-            pageBg->setOpacity(235);
-            m_mainLayer->addChild(pageBg, 0);
-        }
 
         buildSidebar();
         replacePage(0);
