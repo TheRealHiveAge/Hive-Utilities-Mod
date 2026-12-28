@@ -9,9 +9,11 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <deque>
 #include <functional>
 #include <string>
+#include <utility>
 
 using namespace geode::prelude;
 
@@ -322,8 +324,6 @@ namespace {
         const float renderedHeight = hudSize.height * scale;
         const float maxX = std::max(0.f, bounds.width - renderedWidth);
         const float maxY = std::max(0.f, bounds.height - renderedHeight);
-        const float marginX = std::min(14.f, bounds.width * .05f);
-        const float marginY = std::min(14.f, bounds.height * .05f);
         const float defaultX = normalizedHudX() * maxX;
         const float defaultY = normalizedHudY() * maxY;
         const float x = std::clamp(defaultX, 0.f, maxX);
