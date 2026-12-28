@@ -11,7 +11,7 @@
 
 using namespace geode::prelude;
 
-namespace hivev3::input {
+namespace hivev4::input {
 namespace {
     constexpr char const* kEnabledKey = "hive-v4.input-monitor.enabled";
 
@@ -227,12 +227,12 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
     void setupHasCompleted() {
         PlayLayer::setupHasCompleted();
 
-        hivev3::input::beginAttempt();
-        hivev3::input::s_activePlayLayer = this;
+        hivev4::input::beginAttempt();
+        hivev4::input::s_activePlayLayer = this;
 
-        if (!hivev3::input::isEnabled()) return;
+        if (!hivev4::input::isEnabled()) return;
 
-        auto hud = hivev3::input::InputMonitorHUD::create();
+        auto hud = hivev4::input::InputMonitorHUD::create();
         if (!hud) {
             log::error("Hive Utilities: could not create Input Monitor HUD.");
             return;
@@ -259,12 +259,12 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
-        hivev3::input::beginAttempt();
+        hivev4::input::beginAttempt();
     }
 
     void onQuit() {
-        if (hivev3::input::s_activePlayLayer == this)
-            hivev3::input::s_activePlayLayer = nullptr;
+        if (hivev4::input::s_activePlayLayer == this)
+            hivev4::input::s_activePlayLayer = nullptr;
         PlayLayer::onQuit();
     }
 };
@@ -273,8 +273,8 @@ class $modify(HiveInputMonitorBaseGameLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
 
-        auto active = hivev3::input::s_activePlayLayer;
+        auto active = hivev4::input::s_activePlayLayer;
         if (!active || static_cast<GJBaseGameLayer*>(active) != this) return;
-        hivev3::input::registerGameInput(down, button, isPlayer1);
+        hivev4::input::registerGameInput(down, button, isPlayer1);
     }
 };

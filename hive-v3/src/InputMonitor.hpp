@@ -1,6 +1,6 @@
 #pragma once
 
-namespace hivev3::input {
+namespace hivev4::input {
     bool isEnabled();
     void setEnabled(bool enabled);
     int pressCount();

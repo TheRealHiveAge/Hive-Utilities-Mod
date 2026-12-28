@@ -510,7 +510,7 @@ public:
         auto next = current == "Default" ? "Creator"
             : current == "Creator" ? "Practice" : "Default";
         hivev4::setString(hivev4::PROFILE, next);
-        hivev4::notify("Hive Profiles", "Profile set to " + next + ".");
+        hivev4::notify("Hive Profiles", std::string("Profile set to ") + next + ".");
         showPage(m_pageIndex);
     }
 
