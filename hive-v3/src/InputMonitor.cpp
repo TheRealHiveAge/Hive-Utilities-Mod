@@ -3,11 +3,14 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/PauseLayer.hpp>
+#include <Geode/ui/Popup.hpp>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <deque>
+#include <functional>
 #include <string>
 
 using namespace geode::prelude;
@@ -16,6 +19,9 @@ namespace hive::input {
 namespace {
     constexpr char const* enabledKey = "hive-v4.input-monitor.enabled";
     constexpr char const* cornerKey = "hive-v4.input-monitor.corner";
+    constexpr char const* scaleKey = "hive-v4.input-monitor.scale";
+    constexpr char const* positionXKey = "hive-v4.input-monitor.position-x";
+    constexpr char const* positionYKey = "hive-v4.input-monitor.position-y";
     constexpr char const* lifetimePressKey = "hive-v4.stats.lifetime-presses";
     constexpr char const* bestCpsKey = "hive-v4.stats.best-cps";
 
@@ -32,6 +38,9 @@ namespace {
     std::array<std::array<bool, InputCount>, 2> pressedInputs{};
     std::deque<std::chrono::steady_clock::time_point> recentPresses;
     PlayLayer* activePlayLayer = nullptr;
+    class InputMonitorHUD;
+    InputMonitorHUD* activeHud = nullptr;
+    CCNode* activeHudParent = nullptr;
 
     void beginAttempt(bool platformer) {
         totalPresses = 0;
@@ -258,6 +267,331 @@ namespace {
             }
         }
     };
+
+    float normalizedHudX() {
+        auto mod = Mod::get();
+        float value = mod ? mod->getSavedValue<float>(positionXKey, -1.f) : -1.f;
+        if (value >= 0.f) return std::clamp(value, 0.f, 1.f);
+        const int corner = mod
+            ? std::clamp(mod->getSavedValue<int>(cornerKey, 0), 0, 3)
+            : 0;
+        return corner == 1 || corner == 3 ? 1.f : 0.f;
+    }
+
+    float normalizedHudY() {
+        auto mod = Mod::get();
+        float value = mod ? mod->getSavedValue<float>(positionYKey, -1.f) : -1.f;
+        if (value >= 0.f) return std::clamp(value, 0.f, 1.f);
+        const int corner = mod
+            ? std::clamp(mod->getSavedValue<int>(cornerKey, 0), 0, 3)
+            : 0;
+        return corner == 2 || corner == 3 ? 0.f : 1.f;
+    }
+
+    float configuredHudScale() {
+        auto mod = Mod::get();
+        return mod
+            ? std::clamp(mod->getSavedValue<float>(scaleKey, 1.f), .5f, 2.f)
+            : 1.f;
+    }
+
+    float fittedHudScale(CCSize bounds, CCSize hudSize, float requestedScale) {
+        const float marginX = std::min(14.f, bounds.width * .05f);
+        const float marginY = std::min(14.f, bounds.height * .05f);
+        const float availableWidth = std::max(0.f, bounds.width - marginX * 2.f);
+        const float availableHeight = std::max(0.f, bounds.height - marginY * 2.f);
+        return std::min({
+            std::clamp(requestedScale, .5f, 2.f),
+            availableWidth / std::max(1.f, hudSize.width),
+            availableHeight / std::max(1.f, hudSize.height)
+        });
+    }
+
+    void applyHudTransform(InputMonitorHUD* hud, CCNode* parent) {
+        if (!hud || !parent) return;
+        CCSize bounds = parent->getContentSize();
+        if (bounds.width <= 0.f || bounds.height <= 0.f) {
+            bounds = CCDirector::sharedDirector()->getWinSize();
+        }
+
+        const CCSize hudSize = hud->getContentSize();
+        const float scale = fittedHudScale(bounds, hudSize, configuredHudScale());
+        hud->setScale(scale);
+
+        const float renderedWidth = hudSize.width * scale;
+        const float renderedHeight = hudSize.height * scale;
+        const float maxX = std::max(0.f, bounds.width - renderedWidth);
+        const float maxY = std::max(0.f, bounds.height - renderedHeight);
+        const float marginX = std::min(14.f, bounds.width * .05f);
+        const float marginY = std::min(14.f, bounds.height * .05f);
+        const float defaultX = normalizedHudX() * maxX;
+        const float defaultY = normalizedHudY() * maxY;
+        const float x = std::clamp(defaultX, 0.f, maxX);
+        const float y = std::clamp(defaultY, 0.f, maxY);
+        hud->setPosition({x, y});
+    }
+
+    void saveHudPosition(float x, float y) {
+        auto mod = Mod::get();
+        if (!mod) return;
+        mod->setSavedValue<float>(positionXKey, std::clamp(x, 0.f, 1.f));
+        mod->setSavedValue<float>(positionYKey, std::clamp(y, 0.f, 1.f));
+        if (activeHud && activeHudParent) {
+            applyHudTransform(activeHud, activeHudParent);
+        }
+    }
+
+    void saveHudScale(float scale) {
+        auto mod = Mod::get();
+        if (!mod) return;
+        mod->setSavedValue<float>(scaleKey, std::clamp(scale, .5f, 2.f));
+        if (activeHud && activeHudParent) {
+            applyHudTransform(activeHud, activeHudParent);
+        }
+    }
+
+    void resetHudLayout() {
+        auto mod = Mod::get();
+        if (!mod) return;
+        mod->setSavedValue<float>(positionXKey, -1.f);
+        mod->setSavedValue<float>(positionYKey, -1.f);
+        mod->setSavedValue<float>(scaleKey, 1.f);
+        mod->setSavedValue<int>(cornerKey, 0);
+        if (activeHud && activeHudParent) {
+            applyHudTransform(activeHud, activeHudParent);
+        }
+    }
+
+    class HudPreviewArea final : public CCLayerColor {
+        InputMonitorHUD* m_previewHud = nullptr;
+        CCPoint m_dragOffset = CCPointZero;
+        std::function<void(float, float)> m_onMove;
+        bool m_dragging = false;
+
+    public:
+        static HudPreviewArea* create(
+            CCSize size,
+            InputMonitorHUD* previewHud,
+            std::function<void(float, float)> onMove
+        ) {
+            auto node = new HudPreviewArea();
+            if (!node) return nullptr;
+            if (node->init(size, previewHud, std::move(onMove))) {
+                node->autorelease();
+                return node;
+            }
+            CC_SAFE_DELETE(node);
+            return nullptr;
+        }
+
+        bool init(
+            CCSize size,
+            InputMonitorHUD* previewHud,
+            std::function<void(float, float)> onMove
+        ) {
+            if (!initWithColor(ccc4(37, 43, 54, 255), size.width, size.height)) return false;
+            m_previewHud = previewHud;
+            m_onMove = std::move(onMove);
+            setTouchEnabled(true);
+            if (m_previewHud) addChild(m_previewHud, 2);
+            return true;
+        }
+
+        void registerWithTouchDispatcher() override {
+            CCDirector::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, -500, true);
+        }
+
+        void setPreviewState(float scale, float x, float y) {
+            if (!m_previewHud) return;
+            m_previewHud->setScale(scale);
+            const CCSize size = m_previewHud->getContentSize();
+            const float maxX = std::max(0.f, getContentSize().width - size.width * scale);
+            const float maxY = std::max(0.f, getContentSize().height - size.height * scale);
+            m_previewHud->setPosition({
+                std::clamp(x, 0.f, 1.f) * maxX,
+                std::clamp(y, 0.f, 1.f) * maxY
+            });
+        }
+
+        bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
+            if (!m_previewHud || !touch) return false;
+            const CCPoint point = convertToNodeSpace(touch->getLocation());
+            const CCPoint origin = m_previewHud->getPosition();
+            const CCSize size = m_previewHud->getContentSize();
+            const float scale = m_previewHud->getScale();
+            const float right = origin.x + size.width * scale;
+            const float top = origin.y + size.height * scale;
+            if (point.x < origin.x - 8.f || point.x > right + 8.f
+                || point.y < origin.y - 8.f || point.y > top + 8.f) {
+                return false;
+            }
+            m_dragOffset = {point.x - origin.x, point.y - origin.y};
+            m_dragging = true;
+            return true;
+        }
+
+        void ccTouchMoved(CCTouch* touch, CCEvent*) override {
+            if (!m_dragging || !m_previewHud || !touch) return;
+            const CCPoint point = convertToNodeSpace(touch->getLocation());
+            const CCSize size = m_previewHud->getContentSize();
+            const float scale = m_previewHud->getScale();
+            const float maxX = std::max(0.f, getContentSize().width - size.width * scale);
+            const float maxY = std::max(0.f, getContentSize().height - size.height * scale);
+            const float x = std::clamp(point.x - m_dragOffset.x, 0.f, maxX);
+            const float y = std::clamp(point.y - m_dragOffset.y, 0.f, maxY);
+            m_previewHud->setPosition({x, y});
+            if (m_onMove) {
+                m_onMove(maxX > 0.f ? x / maxX : 0.f, maxY > 0.f ? y / maxY : 0.f);
+            }
+        }
+
+        void ccTouchEnded(CCTouch*, CCEvent*) override {
+            m_dragging = false;
+        }
+
+        void ccTouchCancelled(CCTouch*, CCEvent*) override {
+            m_dragging = false;
+        }
+    };
+
+    class InputMonitorEditorPopup final : public Popup {
+        HudPreviewArea* m_previewArea = nullptr;
+        InputMonitorHUD* m_previewHud = nullptr;
+        CCLabelBMFont* m_sizeLabel = nullptr;
+        CCSize m_gameBounds = CCSizeZero;
+        float m_previewScale = 1.f;
+
+        void addEditorButton(
+            CCMenu* menu,
+            char const* text,
+            SEL_MenuHandler selector,
+            CCPoint position
+        ) {
+            auto sprite = ButtonSprite::create(
+                text, "goldFont.fnt", "GJ_button_02.png", .58f
+            );
+            if (!sprite) return;
+            auto item = CCMenuItemSpriteExtra::create(sprite, this, selector);
+            if (!item) return;
+            item->setPosition(position);
+            menu->addChild(item);
+        }
+
+        void updatePreview() {
+            if (!m_previewArea || !m_previewHud) return;
+            const float requestedScale = configuredHudScale();
+            const float actualScale = fittedHudScale(
+                m_gameBounds, m_previewHud->getContentSize(), requestedScale
+            );
+            m_previewArea->setPreviewState(
+                m_previewScale * actualScale, normalizedHudX(), normalizedHudY()
+            );
+            if (m_sizeLabel) {
+                const auto value = fmt::format(
+                    "SIZE: {}%", static_cast<int>(std::lround(requestedScale * 100.f))
+                );
+                m_sizeLabel->setString(value.c_str());
+            }
+        }
+
+    public:
+        static InputMonitorEditorPopup* create() {
+            auto node = new InputMonitorEditorPopup();
+            if (node && node->init()) {
+                node->autorelease();
+                return node;
+            }
+            CC_SAFE_DELETE(node);
+            return nullptr;
+        }
+
+        bool init() override {
+            const auto win = CCDirector::sharedDirector()->getWinSize();
+            float popupWidth = std::min(560.f, std::max(360.f, win.width * .82f));
+            float popupHeight = std::min(420.f, std::max(300.f, win.height * .82f));
+            if (!Popup::init(popupWidth, popupHeight)) return false;
+
+            setTitle("INPUT MONITOR", "goldFont.fnt", .78f, 18.f);
+            setKeypadEnabled(true);
+
+            m_gameBounds = win;
+            const float aspect = win.width / std::max(1.f, win.height);
+            float previewWidth = popupWidth - 48.f;
+            float previewHeight = popupHeight - 168.f;
+            if (previewWidth / std::max(1.f, previewHeight) > aspect) {
+                previewWidth = previewHeight * aspect;
+            } else {
+                previewHeight = previewWidth / aspect;
+            }
+            previewWidth = std::max(120.f, previewWidth);
+            previewHeight = std::max(68.f, previewHeight);
+            m_previewScale = previewWidth / std::max(1.f, win.width);
+
+            const float previewY = 112.f;
+            const float previewX = (popupWidth - previewWidth) * .5f;
+            m_previewHud = InputMonitorHUD::create(platformerMode);
+            if (!m_previewHud) return false;
+
+            m_previewArea = HudPreviewArea::create(
+                {previewWidth, previewHeight},
+                m_previewHud,
+                [](float x, float y) { saveHudPosition(x, y); }
+            );
+            if (!m_previewArea) return false;
+            m_previewArea->setAnchorPoint({0.f, 0.f});
+            m_previewArea->setPosition({previewX, previewY});
+            m_mainLayer->addChild(m_previewArea, 2);
+
+            const float instructionY = previewY + previewHeight + 17.f;
+            auto instruction = CCLabelBMFont::create(
+                "DRAG THE HUD TO MOVE", "chatFont.fnt"
+            );
+            if (instruction) {
+                instruction->setPosition({popupWidth * .5f, instructionY});
+                instruction->setScale(.48f);
+                instruction->setColor(ccc3(225, 225, 225));
+                m_mainLayer->addChild(instruction, 3);
+            }
+
+            m_sizeLabel = CCLabelBMFont::create("SIZE: 100%", "goldFont.fnt");
+            if (m_sizeLabel) {
+                m_sizeLabel->setPosition({popupWidth * .5f, 78.f});
+                m_sizeLabel->setScale(.48f);
+                m_sizeLabel->setColor(ccc3(255, 225, 120));
+                m_mainLayer->addChild(m_sizeLabel, 3);
+            }
+
+            auto menu = CCMenu::create();
+            if (menu) {
+                menu->setPosition({0.f, 0.f});
+                addEditorButton(menu, "SMALLER", menu_selector(InputMonitorEditorPopup::smaller),
+                    {popupWidth * .24f, 42.f});
+                addEditorButton(menu, "RESET", menu_selector(InputMonitorEditorPopup::resetLayout),
+                    {popupWidth * .5f, 42.f});
+                addEditorButton(menu, "LARGER", menu_selector(InputMonitorEditorPopup::larger),
+                    {popupWidth * .76f, 42.f});
+                m_mainLayer->addChild(menu, 4);
+            }
+
+            updatePreview();
+            return true;
+        }
+
+        void smaller(CCObject*) {
+            saveHudScale(configuredHudScale() - .1f);
+            updatePreview();
+        }
+
+        void larger(CCObject*) {
+            saveHudScale(configuredHudScale() + .1f);
+            updatePreview();
+        }
+
+        void resetLayout(CCObject*) {
+            resetHudLayout();
+            updatePreview();
+        }
+    };
 }
 
 bool isEnabled() {
@@ -309,7 +643,18 @@ int hudCorner() {
 }
 
 void setHudCorner(int corner) {
-    Mod::get()->setSavedValue<int>(cornerKey, std::clamp(corner, 0, 3));
+    auto mod = Mod::get();
+    if (!mod) return;
+    mod->setSavedValue<int>(cornerKey, std::clamp(corner, 0, 3));
+    mod->setSavedValue<float>(positionXKey, -1.f);
+    mod->setSavedValue<float>(positionYKey, -1.f);
+    if (activeHud && activeHudParent) applyHudTransform(activeHud, activeHudParent);
+}
+
+void openEditor() {
+    if (auto popup = InputMonitorEditorPopup::create()) {
+        popup->show();
+    }
 }
 }
 
@@ -331,48 +676,14 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
         CCNode* hudParent = m_uiLayer
             ? static_cast<CCNode*>(m_uiLayer)
             : static_cast<CCNode*>(this);
-        CCSize bounds = hudParent->getContentSize();
-        if (bounds.width <= 0.f || bounds.height <= 0.f) {
-            bounds = CCDirector::sharedDirector()->getWinSize();
-        }
-
-        constexpr float preferredMargin = 14.f;
-        const float marginX = std::min(preferredMargin, bounds.width * .05f);
-        const float marginY = std::min(preferredMargin, bounds.height * .05f);
-        const CCSize hudSize = hud->getContentSize();
-        const float availableWidth = std::max(0.f, bounds.width - marginX * 2.f);
-        const float availableHeight = std::max(0.f, bounds.height - marginY * 2.f);
-        const float fitScale = std::min({
-            1.f,
-            availableWidth / std::max(1.f, hudSize.width),
-            availableHeight / std::max(1.f, hudSize.height)
-        });
-        hud->setScale(fitScale);
-
-        const float renderedWidth = hudSize.width * fitScale;
-        const float renderedHeight = hudSize.height * fitScale;
-        const float maxX = std::max(0.f, bounds.width - renderedWidth);
-        const float maxY = std::max(0.f, bounds.height - renderedHeight);
-        const int corner = hive::input::hudCorner();
-        const bool right = corner == 1 || corner == 3;
-        const bool bottom = corner == 2 || corner == 3;
-        const float requestedX = right
-            ? bounds.width - renderedWidth - marginX
-            : marginX;
-        const float requestedY = bottom
-            ? marginY
-            : bounds.height - renderedHeight - marginY;
-
-        hud->setPosition({
-            std::clamp(requestedX, 0.f, maxX),
-            std::clamp(requestedY, 0.f, maxY)
-        });
-        hud->setZOrder(1000);
-        hud->setVisible(true);
-
         if (auto existing = hudParent->getChildByID("hive-v4-input-monitor-hud"_spr)) {
             existing->removeFromParentAndCleanup(true);
         }
+        activeHud = hud;
+        activeHudParent = hudParent;
+        applyHudTransform(hud, hudParent);
+        hud->setZOrder(1000);
+        hud->setVisible(true);
         hudParent->addChild(hud, 10000);
         log::info("Hive Utilities: {} Input Monitor attached to {}.",
             m_isPlatformer ? "Platformer" : "Classic",
@@ -385,8 +696,11 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
     }
 
     void onQuit() {
-        if (hive::input::activePlayLayer == this)
+        if (hive::input::activePlayLayer == this) {
             hive::input::activePlayLayer = nullptr;
+            hive::input::activeHud = nullptr;
+            hive::input::activeHudParent = nullptr;
+        }
         PlayLayer::onQuit();
     }
 };
@@ -401,5 +715,37 @@ class $modify(HiveInputMonitorBaseGameLayer, GJBaseGameLayer) {
         hive::input::registerGameInput(
             down, button, isPlayer1, m_isPlatformer
         );
+    }
+};
+
+class $modify(HiveInputMonitorPauseLayer, PauseLayer) {
+    void customSetup() {
+        PauseLayer::customSetup();
+
+        auto menu = typeinfo_cast<CCMenu*>(getChildByIDRecursive("right-button-menu"));
+        if (!menu) {
+            menu = typeinfo_cast<CCMenu*>(getChildByIDRecursive("left-button-menu"));
+        }
+        if (!menu) {
+            log::warn("Hive Utilities: pause menu button container was not found.");
+            return;
+        }
+        if (menu->getChildByID("hive-input-monitor-editor-button"_spr)) return;
+
+        auto sprite = ButtonSprite::create(
+            "HUD", "goldFont.fnt", "GJ_button_02.png", .58f
+        );
+        if (!sprite) return;
+        auto item = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(HiveInputMonitorPauseLayer::openInputMonitorEditor)
+        );
+        if (!item) return;
+        item->setID("hive-input-monitor-editor-button"_spr);
+        menu->addChild(item);
+        menu->updateLayout();
+    }
+
+    void openInputMonitorEditor(CCObject*) {
+        hive::input::openEditor();
     }
 };

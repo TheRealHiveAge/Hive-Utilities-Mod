@@ -12,4 +12,5 @@ namespace hive::input {
     void resetLifetimeStats();
     int hudCorner();
     void setHudCorner(int corner);
+    void openEditor();
 }

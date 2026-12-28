@@ -438,7 +438,7 @@ class HiveWorkspace final : public Popup {
                 {left, 68.f}, .58f);
             pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
                 {right, 68.f}, .56f);
-            pageButton("HUD POSITION", menu_selector(HiveWorkspace::cycleHudCorner),
+            pageButton("EDIT INPUT MONITOR", menu_selector(HiveWorkspace::editInputMonitor),
                 {m_pageWidth * .5f, 24.f}, .58f);
             return;
         }
@@ -447,7 +447,7 @@ class HiveWorkspace final : public Popup {
             {left, m_pageHeight - 222.f}, .66f);
         pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
             {right, m_pageHeight - 222.f}, .66f);
-        pageButton("HUD POSITION", menu_selector(HiveWorkspace::cycleHudCorner),
+        pageButton("EDIT INPUT MONITOR", menu_selector(HiveWorkspace::editInputMonitor),
             {left, m_pageHeight - 278.f}, .66f);
         pageButton("RESET STATISTICS", menu_selector(HiveWorkspace::resetStats),
             {right, m_pageHeight - 278.f}, .66f);
@@ -563,6 +563,10 @@ public:
         hive::saveInt(hive::goalProgressKey, 0);
         hive::notify("Session Goals", fmt::format("Goal set to {} jump inputs. Progress reset.", next));
         replacePage(m_pageIndex);
+    }
+
+    void editInputMonitor(CCObject*) {
+        hive::input::openEditor();
     }
 
     void cycleHudCorner(CCObject*) {
