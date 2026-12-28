@@ -1,6 +1,6 @@
 #pragma once
 
-namespace hivev4::input {
+namespace hive::input {
     bool isEnabled();
     void setEnabled(bool enabled);
     bool isPlatformerMode();

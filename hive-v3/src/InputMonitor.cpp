@@ -11,12 +11,10 @@
 
 using namespace geode::prelude;
 
-namespace hivev4::input {
+namespace hive::input {
 namespace {
-    constexpr char const* kEnabledKey = "hive-v4.input-monitor.enabled";
+    constexpr char const* enabledKey = "hive-v4.input-monitor.enabled";
 
-    // Geometry Dash input IDs: 1 = Jump, 2 = Left, 3 = Right.
-    // Left and Right are only gameplay actions when m_isPlatformer is true.
     enum InputIndex : size_t {
         Jump = 0,
         Left = 1,
@@ -24,55 +22,51 @@ namespace {
         InputCount = 3
     };
 
-    int s_presses = 0;
-    int s_releases = 0;
-    bool s_platformerMode = false;
-    std::array<std::array<bool, InputCount>, 2> s_pressed{};
-    std::deque<std::chrono::steady_clock::time_point> s_recentPresses;
-    PlayLayer* s_activePlayLayer = nullptr;
+    int totalPresses = 0;
+    int totalReleases = 0;
+    bool platformerMode = false;
+    std::array<std::array<bool, InputCount>, 2> pressedInputs{};
+    std::deque<std::chrono::steady_clock::time_point> recentPresses;
+    PlayLayer* activePlayLayer = nullptr;
 
     void beginAttempt(bool platformer) {
-        s_presses = 0;
-        s_releases = 0;
-        s_platformerMode = platformer;
-        s_pressed = {};
-        s_recentPresses.clear();
+        totalPresses = 0;
+        totalReleases = 0;
+        platformerMode = platformer;
+        pressedInputs = {};
+        recentPresses.clear();
     }
 
     void registerGameInput(bool down, int button, bool isPlayer1, bool platformer) {
         if (button < 1 || button > 3) return;
 
-        // In classic mode, only Jump is a gameplay input. 2 and 3 are the
-        // platformer Left/Right actions and are ignored by the game otherwise.
         if (!platformer && button != 1) return;
 
         auto input = static_cast<size_t>(button - 1);
         auto player = isPlayer1 ? 0u : 1u;
 
-        // Ignore duplicate state notifications; CPS should count actual
-        // press transitions, not key-repeat or repeated state callbacks.
-        if (s_pressed[player][input] == down) return;
-        s_pressed[player][input] = down;
+        if (pressedInputs[player][input] == down) return;
+        pressedInputs[player][input] = down;
 
         if (down) {
-            ++s_presses;
-            s_recentPresses.push_back(std::chrono::steady_clock::now());
+            ++totalPresses;
+            recentPresses.push_back(std::chrono::steady_clock::now());
             Mod::get()->setSavedValue<int>(
                 "hive-v4.session-goal.progress",
                 Mod::get()->getSavedValue<int>("hive-v4.session-goal.progress", 0) + 1
             );
         } else {
-            ++s_releases;
+            ++totalReleases;
         }
     }
 
     int cpsNow() {
         auto now = std::chrono::steady_clock::now();
-        while (!s_recentPresses.empty() &&
-               now - s_recentPresses.front() > std::chrono::seconds(1)) {
-            s_recentPresses.pop_front();
+        while (!recentPresses.empty() &&
+               now - recentPresses.front() > std::chrono::seconds(1)) {
+            recentPresses.pop_front();
         }
-        return static_cast<int>(s_recentPresses.size());
+        return static_cast<int>(recentPresses.size());
     }
 
     CCLabelBMFont* makeLabel(
@@ -98,15 +92,15 @@ namespace {
     }
 
     class InputMonitorHUD final : public CCLayer {
-        ButtonSprite* m_jumpButton = nullptr;
-        ButtonSprite* m_leftButton = nullptr;
-        ButtonSprite* m_rightButton = nullptr;
-        CCLabelBMFont* m_cpsLabel = nullptr;
-        CCLabelBMFont* m_totalLabel = nullptr;
-        CCLabelBMFont* m_releaseLabel = nullptr;
-        CCLabelBMFont* m_playersLabel = nullptr;
-        bool m_platformer = false;
-        float m_elapsed = 0.f;
+        ButtonSprite* jumpButton = nullptr;
+        ButtonSprite* leftButton = nullptr;
+        ButtonSprite* rightButton = nullptr;
+        CCLabelBMFont* cpsLabel = nullptr;
+        CCLabelBMFont* totalLabel = nullptr;
+        CCLabelBMFont* releaseLabel = nullptr;
+        CCLabelBMFont* playersLabel = nullptr;
+        bool platformer = false;
+        float elapsed = 0.f;
 
         void setKeyState(ButtonSprite* key, bool down) {
             if (key) key->setColor(down ? ccc3(145, 255, 155) : ccc3(255, 255, 255));
@@ -115,7 +109,7 @@ namespace {
     public:
         static InputMonitorHUD* create(bool platformer) {
             auto node = new InputMonitorHUD();
-            node->m_platformer = platformer;
+            node->platformer = platformer;
             if (node && node->init()) {
                 node->autorelease();
                 return node;
@@ -127,15 +121,13 @@ namespace {
         bool init() override {
             if (!CCLayer::init()) return false;
 
-            float width = m_platformer ? 302.f : 238.f;
+            float width = platformer ? 302.f : 238.f;
             constexpr float height = 112.f;
 
             setID("hive-v4-input-monitor-hud"_spr);
             setContentSize({width, height});
             setAnchorPoint({0.f, 1.f});
 
-            // Geometry Dash's own nine-slice panel and button sprites keep the HUD
-            // visually consistent with the game's native menus.
             auto background = CCScale9Sprite::create("GJ_square01.png");
             if (!background) return false;
             background->setContentSize({width, height});
@@ -145,47 +137,47 @@ namespace {
             addChild(background);
 
             makeLabel(background,
-                m_platformer ? "INPUT MONITOR  /  PLATFORMER" : "INPUT MONITOR",
-                {12.f, 94.f}, m_platformer ? .36f : .42f,
+                platformer ? "INPUT MONITOR  /  PLATFORMER" : "INPUT MONITOR",
+                {12.f, 94.f}, platformer ? .36f : .42f,
                 ccc3(255, 255, 255), "goldFont.fnt");
 
-            if (m_platformer) {
-                m_leftButton = makeKeySprite("LEFT", .48f);
-                m_jumpButton = makeKeySprite("JUMP", .48f);
-                m_rightButton = makeKeySprite("RIGHT", .48f);
+            if (platformer) {
+                leftButton = makeKeySprite("LEFT", .48f);
+                jumpButton = makeKeySprite("JUMP", .48f);
+                rightButton = makeKeySprite("RIGHT", .48f);
 
-                if (m_leftButton) {
-                    m_leftButton->setPosition({53.f, 61.f});
-                    background->addChild(m_leftButton);
+                if (leftButton) {
+                    leftButton->setPosition({53.f, 61.f});
+                    background->addChild(leftButton);
                 }
-                if (m_jumpButton) {
-                    m_jumpButton->setPosition({151.f, 61.f});
-                    background->addChild(m_jumpButton);
+                if (jumpButton) {
+                    jumpButton->setPosition({151.f, 61.f});
+                    background->addChild(jumpButton);
                 }
-                if (m_rightButton) {
-                    m_rightButton->setPosition({249.f, 61.f});
-                    background->addChild(m_rightButton);
+                if (rightButton) {
+                    rightButton->setPosition({249.f, 61.f});
+                    background->addChild(rightButton);
                 }
 
                 makeLabel(background, "CPS", {14.f, 27.f}, .28f,
                     ccc3(255, 225, 110), "goldFont.fnt");
-                m_cpsLabel = makeLabel(background, "0", {56.f, 27.f}, .36f,
+                cpsLabel = makeLabel(background, "0", {56.f, 27.f}, .36f,
                     ccc3(255, 255, 255), "bigFont.fnt");
 
                 makeLabel(background, "TOTAL", {105.f, 27.f}, .28f,
                     ccc3(255, 225, 110), "goldFont.fnt");
-                m_totalLabel = makeLabel(background, "0", {157.f, 27.f}, .36f,
+                totalLabel = makeLabel(background, "0", {157.f, 27.f}, .36f,
                     ccc3(255, 255, 255), "bigFont.fnt");
 
-                m_releaseLabel = makeLabel(background, "UP 0", {205.f, 27.f}, .28f,
+                releaseLabel = makeLabel(background, "UP 0", {205.f, 27.f}, .28f,
                     ccc3(230, 230, 230), "chatFont.fnt");
-                m_playersLabel = makeLabel(background, "P1 L-J-R: 000   P2: 000",
+                playersLabel = makeLabel(background, "P1 L-J-R: 000   P2: 000",
                     {14.f, 10.f}, .22f, ccc3(230, 230, 230), "chatFont.fnt");
             } else {
-                m_jumpButton = makeKeySprite("JUMP", .62f);
-                if (m_jumpButton) {
-                    m_jumpButton->setPosition({58.f, 54.f});
-                    background->addChild(m_jumpButton);
+                jumpButton = makeKeySprite("JUMP", .62f);
+                if (jumpButton) {
+                    jumpButton->setPosition({58.f, 54.f});
+                    background->addChild(jumpButton);
                 }
 
                 makeLabel(background, "CPS", {117.f, 67.f}, .30f,
@@ -193,13 +185,13 @@ namespace {
                 makeLabel(background, "TOTAL", {180.f, 67.f}, .30f,
                     ccc3(255, 225, 110), "goldFont.fnt");
 
-                m_cpsLabel = makeLabel(background, "0", {117.f, 43.f}, .48f,
+                cpsLabel = makeLabel(background, "0", {117.f, 43.f}, .48f,
                     ccc3(255, 255, 255), "bigFont.fnt");
-                m_totalLabel = makeLabel(background, "0", {180.f, 43.f}, .48f,
+                totalLabel = makeLabel(background, "0", {180.f, 43.f}, .48f,
                     ccc3(255, 255, 255), "bigFont.fnt");
-                m_releaseLabel = makeLabel(background, "RELEASES  0", {117.f, 20.f}, .27f,
+                releaseLabel = makeLabel(background, "RELEASES  0", {117.f, 20.f}, .27f,
                     ccc3(230, 230, 230), "chatFont.fnt");
-                m_playersLabel = makeLabel(background, "P1 UP  /  P2 UP", {12.f, 13.f}, .26f,
+                playersLabel = makeLabel(background, "P1 UP  /  P2 UP", {12.f, 13.f}, .26f,
                     ccc3(230, 230, 230), "chatFont.fnt");
             }
 
@@ -209,47 +201,47 @@ namespace {
 
         void update(float dt) override {
             CCLayer::update(dt);
-            m_elapsed += dt;
-            if (m_elapsed < .05f) return;
-            m_elapsed = 0.f;
+            elapsed += dt;
+            if (elapsed < .05f) return;
+            elapsed = 0.f;
 
-            const bool p1Jump = s_pressed[0][Jump];
-            const bool p2Jump = s_pressed[1][Jump];
-            const bool p1Left = s_pressed[0][Left];
-            const bool p2Left = s_pressed[1][Left];
-            const bool p1Right = s_pressed[0][Right];
-            const bool p2Right = s_pressed[1][Right];
+            const bool p1Jump = pressedInputs[0][Jump];
+            const bool p2Jump = pressedInputs[1][Jump];
+            const bool p1Left = pressedInputs[0][Left];
+            const bool p2Left = pressedInputs[1][Left];
+            const bool p1Right = pressedInputs[0][Right];
+            const bool p2Right = pressedInputs[1][Right];
 
-            setKeyState(m_jumpButton, p1Jump || p2Jump);
-            if (m_platformer) {
-                setKeyState(m_leftButton, p1Left || p2Left);
-                setKeyState(m_rightButton, p1Right || p2Right);
+            setKeyState(jumpButton, p1Jump || p2Jump);
+            if (platformer) {
+                setKeyState(leftButton, p1Left || p2Left);
+                setKeyState(rightButton, p1Right || p2Right);
             }
 
-            if (m_cpsLabel) {
+            if (cpsLabel) {
                 auto value = fmt::format("{}", cpsNow());
-                m_cpsLabel->setString(value.c_str());
+                cpsLabel->setString(value.c_str());
             }
-            if (m_totalLabel) {
-                auto value = fmt::format("{}", s_presses);
-                m_totalLabel->setString(value.c_str());
+            if (totalLabel) {
+                auto value = fmt::format("{}", totalPresses);
+                totalLabel->setString(value.c_str());
             }
-            if (m_releaseLabel) {
-                auto value = m_platformer
-                    ? fmt::format("UP {}", s_releases)
-                    : fmt::format("RELEASES  {}", s_releases);
-                m_releaseLabel->setString(value.c_str());
+            if (releaseLabel) {
+                auto value = platformer
+                    ? fmt::format("UP {}", totalReleases)
+                    : fmt::format("RELEASES  {}", totalReleases);
+                releaseLabel->setString(value.c_str());
             }
-            if (m_playersLabel) {
-                auto value = m_platformer
+            if (playersLabel) {
+                auto value = platformer
                     ? fmt::format("P1 L-J-R: {}{}{}   P2: {}{}{}",
                         p1Left ? "1" : "0", p1Jump ? "1" : "0", p1Right ? "1" : "0",
                         p2Left ? "1" : "0", p2Jump ? "1" : "0", p2Right ? "1" : "0")
                     : fmt::format("P1 {}  /  P2 {}",
                         p1Jump ? "DOWN" : "UP", p2Jump ? "DOWN" : "UP");
-                m_playersLabel->setString(value.c_str());
+                playersLabel->setString(value.c_str());
                 const bool anyDown = p1Jump || p2Jump || p1Left || p2Left || p1Right || p2Right;
-                m_playersLabel->setColor(anyDown
+                playersLabel->setColor(anyDown
                     ? ccc3(145, 255, 155)
                     : ccc3(230, 230, 230));
             }
@@ -258,23 +250,23 @@ namespace {
 }
 
 bool isEnabled() {
-    return Mod::get()->getSavedValue<bool>(kEnabledKey, true);
+    return Mod::get()->getSavedValue<bool>(enabledKey, true);
 }
 
 void setEnabled(bool value) {
-    Mod::get()->setSavedValue<bool>(kEnabledKey, value);
+    Mod::get()->setSavedValue<bool>(enabledKey, value);
 }
 
 bool isPlatformerMode() {
-    return s_platformerMode;
+    return platformerMode;
 }
 
 int pressCount() {
-    return s_presses;
+    return totalPresses;
 }
 
 int releaseCount() {
-    return s_releases;
+    return totalReleases;
 }
 
 int currentCps() {
@@ -286,12 +278,12 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
     void setupHasCompleted() {
         PlayLayer::setupHasCompleted();
 
-        hivev4::input::beginAttempt(m_isPlatformer);
-        hivev4::input::s_activePlayLayer = this;
+        hive::input::beginAttempt(m_isPlatformer);
+        hive::input::activePlayLayer = this;
 
-        if (!hivev4::input::isEnabled()) return;
+        if (!hive::input::isEnabled()) return;
 
-        auto hud = hivev4::input::InputMonitorHUD::create(m_isPlatformer);
+        auto hud = hive::input::InputMonitorHUD::create(m_isPlatformer);
         if (!hud) {
             log::error("Hive Utilities: could not create Input Monitor HUD.");
             return;
@@ -317,12 +309,12 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
-        hivev4::input::beginAttempt(m_isPlatformer);
+        hive::input::beginAttempt(m_isPlatformer);
     }
 
     void onQuit() {
-        if (hivev4::input::s_activePlayLayer == this)
-            hivev4::input::s_activePlayLayer = nullptr;
+        if (hive::input::activePlayLayer == this)
+            hive::input::activePlayLayer = nullptr;
         PlayLayer::onQuit();
     }
 };
@@ -331,10 +323,10 @@ class $modify(HiveInputMonitorBaseGameLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
 
-        auto active = hivev4::input::s_activePlayLayer;
+        auto active = hive::input::activePlayLayer;
         if (!active || static_cast<GJBaseGameLayer*>(active) != this) return;
 
-        hivev4::input::registerGameInput(
+        hive::input::registerGameInput(
             down, button, isPlayer1, m_isPlatformer
         );
     }

@@ -9,43 +9,43 @@
 
 using namespace geode::prelude;
 
-namespace hivev4 {
-    constexpr char const* GOAL_TARGET = "hive-v4.session-goal.target";
-    constexpr char const* GOAL_PROGRESS = "hive-v4.session-goal.progress";
-    constexpr char const* THEME = "hive-v4.theme";
-    constexpr char const* PROFILE = "hive-v4.profile";
-    constexpr char const* NOTES_COUNT = "hive-v4.build-notes.count";
-    constexpr char const* NOTES_LAST = "hive-v4.build-notes.last";
-    constexpr char const* MODULES_ENABLED = "hive-v4.modules.enabled";
-    constexpr char const* NOTIFICATIONS_COUNT = "hive-v4.notifications.count";
-    constexpr char const* NOTIFICATIONS_LAST = "hive-v4.notifications.last";
+namespace hive {
+    constexpr char const* goalTargetKey = "hive-v4.session-goal.target";
+    constexpr char const* goalProgressKey = "hive-v4.session-goal.progress";
+    constexpr char const* themeKey = "hive-v4.theme";
+    constexpr char const* profileKey = "hive-v4.profile";
+    constexpr char const* notesCountKey = "hive-v4.build-notes.count";
+    constexpr char const* notesLastKey = "hive-v4.build-notes.last";
+    constexpr char const* modulesEnabledKey = "hive-v4.modules.enabled";
+    constexpr char const* notificationsCountKey = "hive-v4.notifications.count";
+    constexpr char const* notificationsLastKey = "hive-v4.notifications.last";
 
-    int getInt(char const* key, int fallback = 0) {
+    int readInt(char const* key, int fallback = 0) {
         return Mod::get()->getSavedValue<int>(key, fallback);
     }
 
-    void setInt(char const* key, int value) {
+    void saveInt(char const* key, int value) {
         Mod::get()->setSavedValue<int>(key, value);
     }
 
-    bool getBool(char const* key, bool fallback) {
+    bool readBool(char const* key, bool fallback) {
         return Mod::get()->getSavedValue<bool>(key, fallback);
     }
 
-    void setBool(char const* key, bool value) {
+    void saveBool(char const* key, bool value) {
         Mod::get()->setSavedValue<bool>(key, value);
     }
 
-    std::string getString(char const* key, std::string fallback = {}) {
+    std::string readString(char const* key, std::string fallback = {}) {
         return Mod::get()->getSavedValue<std::string>(key, fallback);
     }
 
-    void setString(char const* key, std::string const& value) {
+    void saveString(char const* key, std::string const& value) {
         Mod::get()->setSavedValue<std::string>(key, value);
     }
 
     bool arcticTheme() {
-        return getString(THEME, "Obsidian") == "Arctic";
+        return readString(themeKey, "Obsidian") == "Arctic";
     }
 
     char const* mainButtonTexture() {
@@ -57,8 +57,8 @@ namespace hivev4 {
     }
 
     void notify(std::string const& title, std::string const& message) {
-        setInt(NOTIFICATIONS_COUNT, getInt(NOTIFICATIONS_COUNT) + 1);
-        setString(NOTIFICATIONS_LAST, title + ": " + message);
+        saveInt(notificationsCountKey, readInt(notificationsCountKey) + 1);
+        saveString(notificationsLastKey, title + ": " + message);
         log::info("{}: {}", title, message);
 
         if (auto alert = FLAlertLayer::create(title.c_str(), message, "OK")) {
@@ -66,7 +66,7 @@ namespace hivev4 {
         }
     }
 
-    CCLabelBMFont* label(
+    CCLabelBMFont* createLabel(
         CCNode* parent,
         std::string const& text,
         CCPoint position,
@@ -85,7 +85,7 @@ namespace hivev4 {
         return result;
     }
 
-    CCMenuItemSpriteExtra* button(
+    CCMenuItemSpriteExtra* createButton(
         std::string const& text,
         CCObject* target,
         SEL_MenuHandler selector,
@@ -102,7 +102,7 @@ namespace hivev4 {
         return CCMenuItemSpriteExtra::create(sprite, target, selector);
     }
 
-    void addMenuButton(
+    void addButton(
         CCMenu* menu,
         std::string const& text,
         CCObject* target,
@@ -118,7 +118,7 @@ namespace hivev4 {
         menu->addChild(item);
     }
 
-    CCScale9Sprite* makePanel(CCSize size, GLubyte opacity = 215) {
+    CCScale9Sprite* createPanel(CCSize size, GLubyte opacity = 215) {
         auto panel = CCScale9Sprite::create("square02b_small.png");
         if (!panel) return nullptr;
         panel->setContentSize(size);
@@ -131,15 +131,15 @@ class HiveWorkspace final : public Popup {
     CCNode* m_page = nullptr;
     int m_pageIndex = 0;
 
-    static constexpr float PAGE_X = 164.f;
-    static constexpr float PAGE_Y = 38.f;
-    static constexpr float PAGE_W = 430.f;
-    static constexpr float PAGE_H = 314.f;
+    static constexpr float pageX = 164.f;
+    static constexpr float pageY = 38.f;
+    static constexpr float pageWidth = 430.f;
+    static constexpr float pageHeight = 314.f;
 
     void pageTitle(std::string const& title, std::string const& subtitle) {
-        hivev4::label(m_page, title, {18.f, PAGE_H - 32.f}, .55f,
+        hive::createLabel(m_page, title, {18.f, pageHeight - 32.f}, .55f,
             ccc3(255, 255, 255), "goldFont.fnt");
-        hivev4::label(m_page, subtitle, {19.f, PAGE_H - 57.f}, .34f,
+        hive::createLabel(m_page, subtitle, {19.f, pageHeight - 57.f}, .34f,
             ccc3(225, 225, 225), "chatFont.fnt");
     }
 
@@ -151,18 +151,18 @@ class HiveWorkspace final : public Popup {
         std::string const& value,
         std::string const& detail = {}
     ) {
-        auto card = hivev4::makePanel(size, 205);
+        auto card = hive::createPanel(size, 205);
         if (!card) return;
         card->setPosition(position);
         parent->addChild(card);
 
-        hivev4::label(card, heading, {12.f, size.height - 17.f}, .30f,
+        hive::createLabel(card, heading, {12.f, size.height - 17.f}, .30f,
             ccc3(255, 225, 110), "goldFont.fnt");
-        hivev4::label(card, value, {12.f, 39.f}, .48f,
+        hive::createLabel(card, value, {12.f, 39.f}, .48f,
             ccc3(255, 255, 255), "bigFont.fnt");
 
         if (!detail.empty()) {
-            hivev4::label(card, detail, {12.f, 15.f}, .27f,
+            hive::createLabel(card, detail, {12.f, 15.f}, .27f,
                 ccc3(225, 225, 225), "chatFont.fnt");
         }
     }
@@ -176,7 +176,7 @@ class HiveWorkspace final : public Popup {
         auto menu = CCMenu::create();
         if (!menu) return;
         menu->setPosition({0.f, 0.f});
-        hivev4::addMenuButton(menu, text, this, selector, position, scale, true);
+        hive::addButton(menu, text, this, selector, position, scale, true);
         m_page->addChild(menu);
     }
 
@@ -190,9 +190,9 @@ class HiveWorkspace final : public Popup {
 
         m_page = CCNode::create();
         if (!m_page) return;
-        m_page->setContentSize({PAGE_W, PAGE_H});
+        m_page->setContentSize({pageWidth, pageHeight});
         m_page->setAnchorPoint({0.f, 0.f});
-        m_page->setPosition({PAGE_X, PAGE_Y});
+        m_page->setPosition({pageX, pageY});
         m_mainLayer->addChild(m_page, 2);
 
         switch (index) {
@@ -207,14 +207,14 @@ class HiveWorkspace final : public Popup {
     }
 
     void buildSidebar() {
-        auto side = hivev4::makePanel({132.f, 315.f}, 230);
+        auto side = hive::createPanel({132.f, 315.f}, 230);
         if (!side) return;
         side->setPosition({82.f, 195.f});
         m_mainLayer->addChild(side, 1);
 
-        hivev4::label(side, "HIVE", {66.f, 290.f}, .45f,
+        hive::createLabel(side, "HIVE", {66.f, 290.f}, .45f,
             ccc3(255, 255, 255), "goldFont.fnt");
-        hivev4::label(side, "TOOLS", {66.f, 270.f}, .26f,
+        hive::createLabel(side, "TOOLS", {66.f, 270.f}, .26f,
             ccc3(220, 220, 220), "chatFont.fnt");
 
         auto menu = CCMenu::create();
@@ -235,7 +235,7 @@ class HiveWorkspace final : public Popup {
         };
 
         for (int i = 0; i < 6; ++i) {
-            auto item = hivev4::button(tabs[i].title, this, tabs[i].callback, .50f);
+            auto item = hive::createButton(tabs[i].title, this, tabs[i].callback, .50f);
             if (!item) continue;
             item->setPosition({82.f, 236.f - static_cast<float>(i) * 43.f});
             item->setTag(i);
@@ -249,15 +249,15 @@ class HiveWorkspace final : public Popup {
         pageTitle("DASHBOARD", "YOUR SESSION AT A GLANCE");
 
         addCard(m_page, {16.f, 178.f}, {192.f, 86.f}, "SESSION GOAL",
-            fmt::format("{}/{}", hivev4::getInt(hivev4::GOAL_PROGRESS),
-                hivev4::getInt(hivev4::GOAL_TARGET, 100)),
+            fmt::format("{}/{}", hive::readInt(hive::goalProgressKey),
+                hive::readInt(hive::goalTargetKey, 100)),
             "jump inputs registered");
 
         addCard(m_page, {222.f, 178.f}, {192.f, 86.f}, "INPUT EVENTS",
-            fmt::format("{}", hivev4::input::pressCount()),
+            fmt::format("{}", hive::input::pressCount()),
             "this attempt");
 
-        hivev4::label(m_page, "QUICK ACCESS", {18.f, 146.f}, .34f,
+        hive::createLabel(m_page, "QUICK ACCESS", {18.f, 146.f}, .34f,
             ccc3(255, 225, 110), "goldFont.fnt");
 
         pageButton("INPUT MONITOR", menu_selector(HiveWorkspace::toggleInputMonitor),
@@ -267,10 +267,10 @@ class HiveWorkspace final : public Popup {
         pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveBuildNote),
             {111.f, 58.f}, .58f);
 
-        hivev4::label(m_page,
-            fmt::format("PROFILE: {}    THEME: {}",
-                hivev4::getString(hivev4::PROFILE, "Default"),
-                hivev4::getString(hivev4::THEME, "Obsidian")),
+        hive::createLabel(m_page,
+            fmt::format("profileKey: {}    themeKey: {}",
+                hive::readString(hive::profileKey, "Default"),
+                hive::readString(hive::themeKey, "Obsidian")),
             {18.f, 19.f}, .27f, ccc3(220, 220, 220), "chatFont.fnt");
     }
 
@@ -278,21 +278,21 @@ class HiveWorkspace final : public Popup {
         pageTitle("GAMEPLAY", "LIVE INPUT AND SESSION TOOLS");
 
         addCard(m_page, {16.f, 190.f}, {398.f, 70.f}, "INPUT MONITOR",
-            hivev4::input::isEnabled() ? "ENABLED" : "DISABLED",
+            hive::input::isEnabled() ? "ENABLED" : "DISABLED",
             "HUD appears during a level");
 
         pageButton(
-            hivev4::input::isEnabled() ? "DISABLE MONITOR" : "ENABLE MONITOR",
+            hive::input::isEnabled() ? "DISABLE MONITOR" : "ENABLE MONITOR",
             menu_selector(HiveWorkspace::toggleInputMonitor),
             {215.f, 146.f}, .60f
         );
 
         addCard(m_page, {16.f, 66.f}, {190.f, 72.f}, "SESSION GOAL",
-            fmt::format("{}/{}", hivev4::getInt(hivev4::GOAL_PROGRESS),
-                hivev4::getInt(hivev4::GOAL_TARGET, 100)),
+            fmt::format("{}/{}", hive::readInt(hive::goalProgressKey),
+                hive::readInt(hive::goalTargetKey, 100)),
             "jump inputs");
         addCard(m_page, {222.f, 66.f}, {192.f, 72.f}, "THIS ATTEMPT",
-            fmt::format("{} PRESSES", hivev4::input::pressCount()),
+            fmt::format("{} PRESSES", hive::input::pressCount()),
             "current level");
 
         pageButton("CHANGE GOAL", menu_selector(HiveWorkspace::cycleGoal),
@@ -303,15 +303,15 @@ class HiveWorkspace final : public Popup {
         pageTitle("CREATOR", "TOOLS FOR LEVEL BUILDING");
 
         addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "BUILD NOTES",
-            fmt::format("{} CHECKPOINTS", hivev4::getInt(hivev4::NOTES_COUNT)),
-            hivev4::getString(hivev4::NOTES_LAST, "No build note saved yet."));
+            fmt::format("{} CHECKPOINTS", hive::readInt(hive::notesCountKey)),
+            hive::readString(hive::notesLastKey, "No build note saved yet."));
 
         pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveBuildNote),
             {111.f, 128.f}, .58f);
         pageButton("TRIGGER ORGANIZER", menu_selector(HiveWorkspace::triggerOrganizer),
             {322.f, 128.f}, .54f);
 
-        hivev4::label(m_page,
+        hive::createLabel(m_page,
             "Trigger scanning is not enabled until editor object traversal is validated.",
             {18.f, 73.f}, .27f, ccc3(225, 225, 225), "chatFont.fnt");
     }
@@ -320,17 +320,17 @@ class HiveWorkspace final : public Popup {
         pageTitle("SOCIAL", "HIVE NOTIFICATION CENTER");
 
         addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "LOCAL NOTIFICATIONS",
-            fmt::format("{} EVENTS", hivev4::getInt(hivev4::NOTIFICATIONS_COUNT)),
-            hivev4::getString(hivev4::NOTIFICATIONS_LAST, "No notifications yet."));
+            fmt::format("{} EVENTS", hive::readInt(hive::notificationsCountKey)),
+            hive::readString(hive::notificationsLastKey, "No notifications yet."));
 
-        hivev4::label(m_page, "Friends and account messages are not connected.",
+        hive::createLabel(m_page, "Friends and account messages are not connected.",
             {18.f, 128.f}, .30f, ccc3(230, 230, 230), "chatFont.fnt");
     }
 
     void buildExtensions() {
         pageTitle("EXTENSIONS", "MODULES AND INTEGRATIONS");
 
-        bool enabled = hivev4::getBool(hivev4::MODULES_ENABLED, true);
+        bool enabled = hive::readBool(hive::modulesEnabledKey, true);
         addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "HIVE MODULES",
             enabled ? "ENABLED" : "DISABLED",
             "Local feature modules");
@@ -340,7 +340,7 @@ class HiveWorkspace final : public Popup {
         pageButton("HIVE CLOUD STATUS", menu_selector(HiveWorkspace::cloudStatus),
             {322.f, 128.f}, .52f);
 
-        hivev4::label(m_page,
+        hive::createLabel(m_page,
             "Third-party mods are installed and loaded by Geode.",
             {18.f, 73.f}, .29f, ccc3(225, 225, 225), "chatFont.fnt");
     }
@@ -348,17 +348,17 @@ class HiveWorkspace final : public Popup {
     void buildSettings() {
         pageTitle("SETTINGS", "PERSONALIZE YOUR HIVE WORKSPACE");
 
-        addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "ACTIVE THEME",
-            hivev4::getString(hivev4::THEME, "Obsidian"),
+        addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "ACTIVE themeKey",
+            hive::readString(hive::themeKey, "Obsidian"),
             "Geometry Dash button textures");
 
-        pageButton("CHANGE THEME", menu_selector(HiveWorkspace::cycleTheme),
+        pageButton("CHANGE themeKey", menu_selector(HiveWorkspace::cycleTheme),
             {111.f, 128.f}, .58f);
-        pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
+        pageButton("CHANGE profileKey", menu_selector(HiveWorkspace::cycleProfile),
             {322.f, 128.f}, .56f);
 
-        hivev4::label(m_page,
-            fmt::format("ACTIVE PROFILE: {}", hivev4::getString(hivev4::PROFILE, "Default")),
+        hive::createLabel(m_page,
+            fmt::format("ACTIVE profileKey: {}", hive::readString(hive::profileKey, "Default")),
             {18.f, 73.f}, .29f, ccc3(225, 225, 225), "chatFont.fnt");
     }
 
@@ -406,60 +406,60 @@ public:
     void navSettings(CCObject*) { replacePage(5); }
 
     void toggleInputMonitor(CCObject*) {
-        bool enabled = !hivev4::input::isEnabled();
-        hivev4::input::setEnabled(enabled);
-        hivev4::notify("Input Monitor",
+        bool enabled = !hive::input::isEnabled();
+        hive::input::setEnabled(enabled);
+        hive::notify("Input Monitor",
             enabled ? "Enabled. Start a new level to show the HUD." : "Disabled.");
         replacePage(m_pageIndex);
     }
 
     void cycleGoal(CCObject*) {
-        int current = hivev4::getInt(hivev4::GOAL_TARGET, 100);
+        int current = hive::readInt(hive::goalTargetKey, 100);
         int next = current == 100 ? 250 : current == 250 ? 500 : 100;
-        hivev4::setInt(hivev4::GOAL_TARGET, next);
-        hivev4::notify("Session Goals", fmt::format("Goal set to {} jump inputs.", next));
+        hive::saveInt(hive::goalTargetKey, next);
+        hive::notify("Session Goals", fmt::format("Goal set to {} jump inputs.", next));
         replacePage(m_pageIndex);
     }
 
     void saveBuildNote(CCObject*) {
-        int count = hivev4::getInt(hivev4::NOTES_COUNT) + 1;
-        hivev4::setInt(hivev4::NOTES_COUNT, count);
-        hivev4::setString(hivev4::NOTES_LAST,
+        int count = hive::readInt(hive::notesCountKey) + 1;
+        hive::saveInt(hive::notesCountKey, count);
+        hive::saveString(hive::notesLastKey,
             fmt::format("Checkpoint {} | saved", count));
-        hivev4::notify("Build Notes", "Checkpoint saved.");
+        hive::notify("Build Notes", "Checkpoint saved.");
         replacePage(m_pageIndex);
     }
 
     void triggerOrganizer(CCObject*) {
-        hivev4::notify("Trigger Organizer",
+        hive::notify("Trigger Organizer",
             "Not active yet: safe editor object traversal is still required.");
     }
 
     void toggleModules(CCObject*) {
-        bool enabled = !hivev4::getBool(hivev4::MODULES_ENABLED, true);
-        hivev4::setBool(hivev4::MODULES_ENABLED, enabled);
-        hivev4::notify("Hive Modules", enabled ? "Enabled." : "Disabled.");
+        bool enabled = !hive::readBool(hive::modulesEnabledKey, true);
+        hive::saveBool(hive::modulesEnabledKey, enabled);
+        hive::notify("Hive Modules", enabled ? "Enabled." : "Disabled.");
         replacePage(m_pageIndex);
     }
 
     void cloudStatus(CCObject*) {
-        hivev4::notify("Hive Cloud", "Unavailable: no remote backend is configured.");
+        hive::notify("Hive Cloud", "Unavailable: no remote backend is configured.");
     }
 
     void cycleTheme(CCObject*) {
-        bool arctic = !hivev4::arcticTheme();
-        hivev4::setString(hivev4::THEME, arctic ? "Arctic" : "Obsidian");
-        hivev4::notify("Hive Themes",
+        bool arctic = !hive::arcticTheme();
+        hive::saveString(hive::themeKey, arctic ? "Arctic" : "Obsidian");
+        hive::notify("Hive Themes",
             arctic ? "Arctic theme selected." : "Obsidian theme selected.");
         replacePage(m_pageIndex);
     }
 
     void cycleProfile(CCObject*) {
-        auto current = hivev4::getString(hivev4::PROFILE, "Default");
+        auto current = hive::readString(hive::profileKey, "Default");
         auto next = current == "Default" ? "Creator"
             : current == "Creator" ? "Practice" : "Default";
-        hivev4::setString(hivev4::PROFILE, next);
-        hivev4::notify("Hive Profiles", std::string("Profile set to ") + next + ".");
+        hive::saveString(hive::profileKey, next);
+        hive::notify("Hive Profiles", std::string("Profile set to ") + next + ".");
         replacePage(m_pageIndex);
     }
 };
