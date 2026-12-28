@@ -385,6 +385,20 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         auto goal = hive::button("SESSION GOALS", this, menu_selector(HiveUtilitiesMenuLayer::onGoals));
         auto monitor = hive::button("INPUT MONITOR", this, menu_selector(HiveUtilitiesMenuLayer::onInputMonitor));
         auto notes = hive::button("BUILD NOTES", this, menu_selector(HiveUtilitiesMenuLayer::onBuildNotes));
+        // These controls were previously created but never inserted into the menu.
+        // As a result, Input Monitor could not actually be enabled from the UI.
+        if (goal) {
+            goal->setPosition({105.f, 91.f});
+            actions->addChild(goal);
+        }
+        if (monitor) {
+            monitor->setPosition({295.f, 91.f});
+            actions->addChild(monitor);
+        }
+        if (notes) {
+            notes->setPosition({200.f, 48.f});
+            actions->addChild(notes);
+        }
         content->addChild(actions);
 
         auto footer = CCLabelBMFont::create("HIVE 2.0   /   LOCAL WORKSPACE", "chatFont.fnt");
