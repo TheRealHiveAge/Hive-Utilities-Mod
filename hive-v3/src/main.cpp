@@ -268,7 +268,7 @@ class HiveWorkspace final : public Popup {
             {111.f, 58.f}, .58f);
 
         hive::createLabel(m_page,
-            fmt::format("profileKey: {}    themeKey: {}",
+            fmt::format("PROFILE: {}    THEME: {}",
                 hive::readString(hive::profileKey, "Default"),
                 hive::readString(hive::themeKey, "Obsidian")),
             {18.f, 19.f}, .27f, ccc3(220, 220, 220), "chatFont.fnt");
@@ -348,17 +348,17 @@ class HiveWorkspace final : public Popup {
     void buildSettings() {
         pageTitle("SETTINGS", "PERSONALIZE YOUR HIVE WORKSPACE");
 
-        addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "ACTIVE themeKey",
+        addCard(m_page, {16.f, 188.f}, {398.f, 78.f}, "ACTIVE THEME",
             hive::readString(hive::themeKey, "Obsidian"),
             "Geometry Dash button textures");
 
-        pageButton("CHANGE themeKey", menu_selector(HiveWorkspace::cycleTheme),
+        pageButton("CHANGE THEME", menu_selector(HiveWorkspace::cycleTheme),
             {111.f, 128.f}, .58f);
-        pageButton("CHANGE profileKey", menu_selector(HiveWorkspace::cycleProfile),
+        pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
             {322.f, 128.f}, .56f);
 
         hive::createLabel(m_page,
-            fmt::format("ACTIVE profileKey: {}", hive::readString(hive::profileKey, "Default")),
+            fmt::format("ACTIVE PROFILE: {}", hive::readString(hive::profileKey, "Default")),
             {18.f, 73.f}, .29f, ccc3(225, 225, 225), "chatFont.fnt");
     }
 
