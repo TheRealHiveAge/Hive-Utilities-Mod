@@ -51,6 +51,8 @@ namespace {
     }
 
     void registerGameInput(bool down, int button, bool isPlayer1, bool platformer) {
+        auto mod = Mod::get();
+        if (!mod || !mod->getSavedValue<bool>("hive-v4.modules.enabled", true)) return;
         if (button < 1 || button > 3) return;
         if (!platformer && button != 1) return;
 
@@ -72,8 +74,10 @@ namespace {
                 int current = cpsNow();
                 if (current > best) mod->setSavedValue<int>(bestCpsKey, current);
 
-                int progress = mod->getSavedValue<int>("hive-v4.session-goal.progress", 0) + 1;
-                mod->setSavedValue<int>("hive-v4.session-goal.progress", progress);
+                if (input == Jump) {
+                    int progress = mod->getSavedValue<int>("hive-v4.session-goal.progress", 0) + 1;
+                    mod->setSavedValue<int>("hive-v4.session-goal.progress", progress);
+                }
             }
         } else {
             ++totalReleases;
@@ -269,7 +273,10 @@ namespace {
 }
 
 bool isEnabled() {
-    return Mod::get()->getSavedValue<bool>(enabledKey, true);
+    auto mod = Mod::get();
+    return mod
+        && mod->getSavedValue<bool>("hive-v4.modules.enabled", true)
+        && mod->getSavedValue<bool>(enabledKey, true);
 }
 
 void setEnabled(bool value) {

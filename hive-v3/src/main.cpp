@@ -282,53 +282,66 @@ class HiveWorkspace final : public Popup {
     void buildDashboard() {
         pageTitle("DASHBOARD", "YOUR SESSION AT A GLANCE");
 
+        const bool compact = m_pageHeight < 340.f;
         const float cardWidth = (m_pageWidth - 48.f) * .5f;
-        const float cardY = m_pageHeight - 154.f;
+        const float cardY = m_pageHeight - (compact ? 130.f : 154.f);
         addCard(m_page, {18.f + cardWidth * .5f, cardY},
-            {cardWidth, 88.f}, "SESSION GOAL",
+            {cardWidth, compact ? 76.f : 88.f}, "SESSION GOAL",
             fmt::format("{}/{}", hive::readInt(hive::goalProgressKey),
                 hive::readInt(hive::goalTargetKey, 100)),
             "jump inputs registered");
         addCard(m_page, {30.f + cardWidth * 1.5f, cardY},
-            {cardWidth, 88.f}, "INPUTS THIS ATTEMPT",
+            {cardWidth, compact ? 76.f : 88.f}, "INPUTS THIS ATTEMPT",
             fmt::format("{}", hive::input::pressCount()),
             "registered press events");
 
         hive::createLabel(m_page, "QUICK ACTIONS",
-            {19.f, m_pageHeight - 225.f}, .46f,
+            {19.f, m_pageHeight - (compact ? 190.f : 225.f)}, .46f,
             ccc3(255, 225, 110), "goldFont.fnt");
 
         const float left = m_pageWidth * .28f;
         const float right = m_pageWidth * .73f;
+        const float firstRow = m_pageHeight - (compact ? 230.f : 270.f);
         pageButton("INPUT MONITOR", menu_selector(HiveWorkspace::toggleInputMonitor),
-            {left, m_pageHeight - 270.f}, .64f);
+            {left, firstRow}, .64f);
         pageButton("CHANGE GOAL", menu_selector(HiveWorkspace::cycleGoal),
-            {right, m_pageHeight - 270.f}, .64f);
-        pageButton("HUD POSITION", menu_selector(HiveWorkspace::cycleHudCorner),
-            {left, m_pageHeight - 323.f}, .64f);
-        pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveBuildNote),
-            {right, m_pageHeight - 323.f}, .64f);
-
-        hive::createLabel(m_page,
-            fmt::format("PROFILE: {}     THEME: {}",
-                hive::readString(hive::profileKey, "Default"),
-                hive::readString(hive::themeKey, "Obsidian")),
-            {19.f, 17.f}, .39f, ccc3(225, 225, 225), "chatFont.fnt",
-            m_pageWidth - 38.f);
+            {right, firstRow}, .64f);
+        if (!compact) {
+            pageButton("HUD POSITION", menu_selector(HiveWorkspace::cycleHudCorner),
+                {left, m_pageHeight - 323.f}, .64f);
+            pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveBuildNote),
+                {right, m_pageHeight - 323.f}, .64f);
+            hive::createLabel(m_page,
+                fmt::format("PROFILE: {}     THEME: {}",
+                    hive::readString(hive::profileKey, "Default"),
+                    hive::readString(hive::themeKey, "Obsidian")),
+                {19.f, 17.f}, .39f, ccc3(225, 225, 225), "chatFont.fnt",
+                m_pageWidth - 38.f);
+        }
     }
 
     void buildGameplay() {
         pageTitle("GAMEPLAY", "LIVE INPUT TRACKING AND SESSION CONTROLS");
 
+        const bool compact = m_pageHeight < 340.f;
         addCard(m_page, {m_pageWidth * .5f, m_pageHeight - 126.f},
-            {m_pageWidth - 36.f, 82.f}, "INPUT MONITOR",
+            {m_pageWidth - 36.f, compact ? 72.f : 82.f}, "INPUT MONITOR",
             hive::input::isEnabled() ? "ENABLED" : "DISABLED",
             "HUD tracks Classic and Platformer inputs");
         pageButton(
             hive::input::isEnabled() ? "DISABLE INPUT MONITOR" : "ENABLE INPUT MONITOR",
             menu_selector(HiveWorkspace::toggleInputMonitor),
-            {m_pageWidth * .5f, m_pageHeight - 196.f}, .68f
+            {m_pageWidth * .5f, m_pageHeight - (compact ? 205.f : 196.f)}, .62f
         );
+
+        if (compact) {
+            pageButton(
+                fmt::format("HUD CORNER: {}", hive::hudCornerName(hive::input::hudCorner())),
+                menu_selector(HiveWorkspace::cycleHudCorner),
+                {m_pageWidth * .5f, 28.f}, .54f
+            );
+            return;
+        }
 
         const float cardWidth = (m_pageWidth - 48.f) * .5f;
         addCard(m_page, {18.f + cardWidth * .5f, 83.f},
@@ -412,6 +425,7 @@ class HiveWorkspace final : public Popup {
     void buildSettings() {
         pageTitle("SETTINGS", "PERSONALIZE YOUR HIVE WORKSPACE");
 
+        const bool compact = m_pageHeight < 340.f;
         addCard(m_page, {m_pageWidth * .5f, m_pageHeight - 130.f},
             {m_pageWidth - 36.f, 86.f}, "ACTIVE THEME",
             hive::readString(hive::themeKey, "Obsidian"),
@@ -419,6 +433,16 @@ class HiveWorkspace final : public Popup {
 
         const float left = m_pageWidth * .28f;
         const float right = m_pageWidth * .73f;
+        if (compact) {
+            pageButton("CHANGE THEME", menu_selector(HiveWorkspace::cycleTheme),
+                {left, 68.f}, .58f);
+            pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
+                {right, 68.f}, .56f);
+            pageButton("HUD POSITION", menu_selector(HiveWorkspace::cycleHudCorner),
+                {m_pageWidth * .5f, 24.f}, .58f);
+            return;
+        }
+
         pageButton("CHANGE THEME", menu_selector(HiveWorkspace::cycleTheme),
             {left, m_pageHeight - 222.f}, .66f);
         pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
@@ -437,7 +461,23 @@ class HiveWorkspace final : public Popup {
     void buildStats() {
         pageTitle("STATISTICS", "PERSISTENT INPUT AND SESSION RECORDS");
 
+        const bool compact = m_pageHeight < 340.f;
         const float cardWidth = (m_pageWidth - 48.f) * .5f;
+        if (compact) {
+            addCard(m_page, {18.f + cardWidth * .5f, m_pageHeight - 138.f},
+                {cardWidth, 72.f}, "LIFETIME INPUTS",
+                fmt::format("{}", hive::input::lifetimePressCount()),
+                "saved on this device");
+            addCard(m_page, {30.f + cardWidth * 1.5f, m_pageHeight - 138.f},
+                {cardWidth, 72.f}, "PERSONAL CPS BEST",
+                fmt::format("{}", hive::input::bestCps()),
+                "highest one-second rate");
+            pageButton("RESET SAVED STATISTICS",
+                menu_selector(HiveWorkspace::resetStats),
+                {m_pageWidth * .5f, 28.f}, .58f);
+            return;
+        }
+
         const float topY = m_pageHeight - 145.f;
         const float bottomY = m_pageHeight - 244.f;
         addCard(m_page, {18.f + cardWidth * .5f, topY},
