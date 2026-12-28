@@ -2,6 +2,7 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/binding/UILayer.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -583,19 +584,21 @@ class $modify(HiveUtilitiesPlayLayer, PlayLayer) {
 
     void update(float dt) {
         PlayLayer::update(dt);
-        if (hivev3::enabled() && !getChildByID("hive-v3-input-monitor"_spr))
-            attachInputMonitor();
+        if (hivev3::enabled()) attachInputMonitor();
     }
 
     void attachInputMonitor() {
-        if (getChildByID("hive-v3-input-monitor"_spr)) return;
+        // UILayer is Geometry Dash's screen-space gameplay UI. Attaching to
+        // PlayLayer puts the HUD under gameplay transforms and can hide it.
+        auto ui = UILayer::get();
+        if (!ui || ui->getChildByID("hive-v3-input-monitor"_spr)) return;
         auto hud = HiveInputMonitorHUD::create();
         if (!hud) {
             log::error("Hive Utilities v3: Input Monitor HUD creation failed.");
             return;
         }
-        addChild(hud, 100000);
-        log::info("Hive Utilities v3: Input Monitor HUD attached.");
+        ui->addChild(hud, 100000);
+        log::info("Hive Utilities v3: Input Monitor HUD attached to UILayer.");
     }
 };
 
