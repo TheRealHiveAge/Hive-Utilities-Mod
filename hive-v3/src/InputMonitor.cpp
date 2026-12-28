@@ -154,11 +154,11 @@ namespace {
             makeLabel(parent, "CPS", {10.f, y}, .40f,
                 ccc3(255, 220, 105), "goldFont.fnt");
             cpsLabel = makeLabel(parent, "0", {45.f, y}, .53f,
-                ccc3(255, 255, 255), "bigFont.fnt");
+                ccc3(255, 255, 255), "bigFont.fnt", 50.f);
             makeLabel(parent, "TOTAL", {104.f, y}, .40f,
                 ccc3(255, 220, 105), "goldFont.fnt");
             totalLabel = makeLabel(parent, "0", {158.f, y}, .53f,
-                ccc3(255, 255, 255), "bigFont.fnt");
+                ccc3(255, 255, 255), "bigFont.fnt", 34.f);
         }
 
     public:
@@ -328,29 +328,56 @@ class $modify(HiveInputMonitorPlayLayer, PlayLayer) {
             return;
         }
 
-        const auto win = CCDirector::sharedDirector()->getWinSize();
+        CCNode* hudParent = m_uiLayer
+            ? static_cast<CCNode*>(m_uiLayer)
+            : static_cast<CCNode*>(this);
+        CCSize bounds = hudParent->getContentSize();
+        if (bounds.width <= 0.f || bounds.height <= 0.f) {
+            bounds = CCDirector::sharedDirector()->getWinSize();
+        }
+
+        constexpr float preferredMargin = 14.f;
+        const float marginX = std::min(preferredMargin, bounds.width * .05f);
+        const float marginY = std::min(preferredMargin, bounds.height * .05f);
+        const CCSize hudSize = hud->getContentSize();
+        const float availableWidth = std::max(0.f, bounds.width - marginX * 2.f);
+        const float availableHeight = std::max(0.f, bounds.height - marginY * 2.f);
+        const float fitScale = std::min({
+            1.f,
+            availableWidth / std::max(1.f, hudSize.width),
+            availableHeight / std::max(1.f, hudSize.height)
+        });
+        hud->setScale(fitScale);
+
+        const float renderedWidth = hudSize.width * fitScale;
+        const float renderedHeight = hudSize.height * fitScale;
+        const float maxX = std::max(0.f, bounds.width - renderedWidth);
+        const float maxY = std::max(0.f, bounds.height - renderedHeight);
         const int corner = hive::input::hudCorner();
         const bool right = corner == 1 || corner == 3;
         const bool bottom = corner == 2 || corner == 3;
-        hud->setAnchorPoint({right ? 1.f : 0.f, bottom ? 0.f : 1.f});
+        const float requestedX = right
+            ? bounds.width - renderedWidth - marginX
+            : marginX;
+        const float requestedY = bottom
+            ? marginY
+            : bounds.height - renderedHeight - marginY;
+
+        // CCLayer ignores its anchor point for positioning, so place its origin explicitly.
         hud->setPosition({
-            right ? win.width - 14.f : 14.f,
-            bottom ? 14.f : win.height - 14.f
+            std::clamp(requestedX, 0.f, maxX),
+            std::clamp(requestedY, 0.f, maxY)
         });
         hud->setZOrder(1000);
         hud->setVisible(true);
 
-        if (m_uiLayer) {
-            if (auto existing = m_uiLayer->getChildByID("hive-v4-input-monitor-hud"_spr)) {
-                existing->removeFromParentAndCleanup(true);
-            }
-            m_uiLayer->addChild(hud, 10000);
-            log::info("Hive Utilities: {} Input Monitor attached to m_uiLayer.",
-                m_isPlatformer ? "Platformer" : "Classic");
-        } else {
-            addChild(hud, 10000);
-            log::warn("Hive Utilities: m_uiLayer was null; HUD attached to PlayLayer as fallback.");
+        if (auto existing = hudParent->getChildByID("hive-v4-input-monitor-hud"_spr)) {
+            existing->removeFromParentAndCleanup(true);
         }
+        hudParent->addChild(hud, 10000);
+        log::info("Hive Utilities: {} Input Monitor attached to {}.",
+            m_isPlatformer ? "Platformer" : "Classic",
+            m_uiLayer ? "m_uiLayer" : "PlayLayer fallback");
     }
 
     void resetLevel() {
