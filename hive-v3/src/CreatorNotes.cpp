@@ -168,7 +168,9 @@ namespace {
         geode::TextInput* m_notesInput = nullptr;
         geode::TextInput* m_taskInput = nullptr;
         CCNode* m_tasksContainer = nullptr;
+        CCLabelBMFont* m_tasksPageLabel = nullptr;
         CCLabelBMFont* m_feedbackLabel = nullptr;
+        int m_taskPage = 0;
 
         std::string notesKey() const {
             return creatorKey(m_levelId, "notes");
@@ -182,8 +184,17 @@ namespace {
             if (!menu) return;
             menu->setPosition({0.f, 0.f});
 
-            const size_t visible = std::min<size_t>(5, tasks.size());
-            const size_t firstVisible = tasks.size() - visible;
+            constexpr size_t pageSize = 5;
+            const size_t pageCount = (tasks.size() + pageSize - 1) / pageSize;
+            m_taskPage = pageCount == 0 ? 0
+                : std::clamp(m_taskPage, 0, static_cast<int>(pageCount) - 1);
+            if (m_tasksPageLabel) {
+                const auto pageText = fmt::format("TASK LIST ({}/{})",
+                    pageCount == 0 ? 0 : m_taskPage + 1, pageCount);
+                m_tasksPageLabel->setString(pageText.c_str());
+            }
+            const size_t firstVisible = static_cast<size_t>(m_taskPage) * pageSize;
+            const size_t visible = std::min(pageSize, tasks.size() - firstVisible);
             for (size_t row = 0; row < visible; ++row) {
                 const size_t index = firstVisible + row;
                 const auto& stored = tasks[index];
@@ -241,8 +252,23 @@ namespace {
             if (tasks.size() > 30) tasks.erase(tasks.begin());
             saveList(m_levelId, "tasks", tasks);
             m_taskInput->setString("");
+            m_taskPage = tasks.empty() ? 0 : static_cast<int>((tasks.size() - 1) / 5);
             refreshTasks();
             setFeedback("Task added.");
+        }
+
+        void previousTaskPage(CCObject*) {
+            if (m_taskPage <= 0) return;
+            --m_taskPage;
+            refreshTasks();
+        }
+
+        void nextTaskPage(CCObject*) {
+            const auto tasks = loadList(m_levelId, "tasks");
+            const int pageCount = static_cast<int>((tasks.size() + 4) / 5);
+            if (m_taskPage + 1 >= pageCount) return;
+            ++m_taskPage;
+            refreshTasks();
         }
 
         void toggleTask(CCObject* sender) {
@@ -360,8 +386,20 @@ namespace {
                 m_mainLayer->addChild(taskMenu, 5);
             }
 
-            addLabel(m_mainLayer, "TASK LIST (select a row to mark it done)",
-                {22.f, height - 286.f}, .43f, ccc3(255, 225, 120));
+            m_tasksPageLabel = addLabel(m_mainLayer, "TASK LIST (0/0)",
+                {22.f, height - 286.f}, .43f, ccc3(255, 225, 120), width - 150.f);
+
+            auto pageMenu = CCMenu::create();
+            if (pageMenu) {
+                pageMenu->setPosition({0.f, 0.f});
+                createCreatorButton(pageMenu, this,
+                    menu_selector(CreatorNotesPopup::previousTaskPage),
+                    "PREV", {width - 102.f, height - 286.f}, .34f);
+                createCreatorButton(pageMenu, this,
+                    menu_selector(CreatorNotesPopup::nextTaskPage),
+                    "NEXT", {width - 46.f, height - 286.f}, .34f);
+                m_mainLayer->addChild(pageMenu, 6);
+            }
             m_tasksContainer = CCNode::create();
             if (m_tasksContainer) {
                 m_tasksContainer->setContentSize({width - 44.f, 124.f});
