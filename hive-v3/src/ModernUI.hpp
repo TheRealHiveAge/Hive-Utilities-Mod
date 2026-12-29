@@ -184,6 +184,7 @@ namespace hive::ui {
     protected:
         CCNode* m_surface = nullptr;
         CCNode* m_mainLayer = nullptr;
+        CCLayerColor* m_dimmer = nullptr;
         CCLabelTTF* m_headerTitle = nullptr;
         float m_windowWidth = 0.f;
         float m_windowHeight = 0.f;
@@ -206,7 +207,7 @@ namespace hive::ui {
             if (!dimmer) return false;
             dimmer->setAnchorPoint({0.f, 0.f});
             dimmer->setPosition({0.f, 0.f});
-            dimmer->setTag(0);
+            m_dimmer = dimmer;
             addChild(dimmer, 0);
 
             auto shadow = CCLayerColor::create(
@@ -291,9 +292,7 @@ namespace hive::ui {
 
         virtual void close() {
             if (!getParent()) return;
-            if (auto dimmer = typeinfo_cast<CCLayerColor*>(getChildByTag(0))) {
-                dimmer->runAction(CCFadeOut::create(.12f));
-            }
+            if (m_dimmer) m_dimmer->runAction(CCFadeOut::create(.12f));
             if (m_surface) {
                 m_surface->runAction(CCSequence::create(
                     CCSpawn::create(
