@@ -164,12 +164,12 @@ namespace {
         void addStatsRow(CCNode* parent, float y) {
             makeLabel(parent, "CPS", {10.f, y}, .40f,
                 ccc3(255, 220, 105), "goldFont.fnt");
-            cpsLabel = makeLabel(parent, "0", {45.f, y}, .53f,
-                ccc3(255, 255, 255), "bigFont.fnt", 50.f);
-            makeLabel(parent, "TOTAL", {104.f, y}, .40f,
+            cpsLabel = makeLabel(parent, "0/0", {42.f, y}, .53f,
+                ccc3(255, 255, 255), "bigFont.fnt", 64.f);
+            makeLabel(parent, "TOTAL", {112.f, y}, .40f,
                 ccc3(255, 220, 105), "goldFont.fnt");
-            totalLabel = makeLabel(parent, "0", {158.f, y}, .53f,
-                ccc3(255, 255, 255), "bigFont.fnt", 34.f);
+            totalLabel = makeLabel(parent, "0", {162.f, y}, .53f,
+                ccc3(255, 255, 255), "bigFont.fnt", 30.f);
         }
 
     public:
@@ -260,7 +260,9 @@ namespace {
             }
 
             if (cpsLabel) {
-                auto value = fmt::format("{}", cpsNow());
+                const int current = cpsNow();
+                const int best = Mod::get()->getSavedValue<int>(bestCpsKey, 0);
+                auto value = fmt::format("{}/{}", current, best);
                 cpsLabel->setString(value.c_str());
             }
             if (totalLabel) {
