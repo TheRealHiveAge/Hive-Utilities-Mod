@@ -68,7 +68,7 @@ namespace {
 
     int stableLevelId(GJGameLevel* level) {
         if (!level) return 0;
-        const int actualId = level->m_levelID;
+        const int actualId = level->m_levelID.value;
         if (actualId > 0) return actualId;
 
         const std::string name = level->m_levelName.c_str();
