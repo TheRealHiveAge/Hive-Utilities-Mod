@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cctype>
 #include <string>
+#include <utility>
+#include <cstdint>
 #include <vector>
 
 using namespace geode::prelude;
@@ -181,7 +183,9 @@ namespace {
             menu->setPosition({0.f, 0.f});
 
             const size_t visible = std::min<size_t>(5, tasks.size());
-            for (size_t index = 0; index < visible; ++index) {
+            const size_t firstVisible = tasks.size() - visible;
+            for (size_t row = 0; row < visible; ++row) {
+                const size_t index = firstVisible + row;
                 const auto& stored = tasks[index];
                 const bool done = stored.rfind("1|", 0) == 0;
                 const std::string title = stored.size() > 2 ? stored.substr(2) : stored;
@@ -192,7 +196,7 @@ namespace {
                     text,
                     {m_tasksContainer->getContentSize().width * .5f,
                      m_tasksContainer->getContentSize().height - 17.f
-                        - static_cast<float>(index) * 22.f},
+                        - static_cast<float>(row) * 22.f},
                     .38f, static_cast<int>(index));
             }
             m_tasksContainer->addChild(menu);

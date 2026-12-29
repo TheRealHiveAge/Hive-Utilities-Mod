@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <vector>
@@ -63,6 +64,19 @@ namespace {
             history.erase(history.begin(), history.begin() + (history.size() - 20));
         }
         mod->setSavedValue<std::vector<int>>(historyKey, history);
+    }
+
+    int stableLevelId(GJGameLevel* level) {
+        if (!level) return 0;
+        const int actualId = level->m_levelID;
+        if (actualId > 0) return actualId;
+
+        const std::string name = level->m_levelName.c_str();
+        uint32_t hash = 2166136261u;
+        for (unsigned char ch : name) {
+            hash = (hash ^ ch) * 16777619u;
+        }
+        return static_cast<int>((hash & 0x7fffffffu) + 1u);
     }
 
     void beginAttempt(int levelId) {
@@ -261,7 +275,7 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
         PlayLayer::setupHasCompleted();
 
         if (m_level) {
-            const int levelId = static_cast<int>(m_level->m_levelID);
+            const int levelId = stableLevelId(m_level);
             const std::string levelName = m_level->m_levelName.c_str();
             if (auto mod = Mod::get()) {
                 mod->setSavedValue<int>(lastLevelIdKey, levelId);
@@ -281,7 +295,7 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
         if (m_playerDied && !deathRecordedThisAttempt && m_level) {
             deathRecordedThisAttempt = true;
             appendProgress(
-                static_cast<int>(m_level->m_levelID),
+                stableLevelId(m_level),
                 static_cast<int>(std::lround(getCurrentPercent())),
                 true
             );
@@ -300,7 +314,7 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
         PlayLayer::resetLevel();
         deathRecordedThisAttempt = false;
         completionRecordedThisAttempt = false;
-        if (m_level) beginAttempt(static_cast<int>(m_level->m_levelID));
+        if (m_level) beginAttempt(stableLevelId(m_level));
     }
 
     void fullReset() {
