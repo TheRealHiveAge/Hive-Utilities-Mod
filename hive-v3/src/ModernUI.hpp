@@ -97,12 +97,12 @@ namespace hive::ui {
         return node;
     }
 
-    inline geode::ui::Button* button(
+    inline geode::Button* button(
         CCNode* parent,
         std::string const& text,
         CCSize size,
         CCPoint center,
-        geode::ui::Button::ButtonCallback callback,
+        geode::Button::ButtonCallback callback,
         bool primary = false,
         bool compact = false
     ) {
@@ -143,11 +143,11 @@ namespace hive::ui {
             face->addChild(caption, 2);
         }
 
-        auto result = geode::ui::Button::createWithNode(face, std::move(callback));
+        auto result = geode::Button::createWithNode(face, std::move(callback));
         if (!result) return nullptr;
         result->setContentSize(size);
         result->setPosition(center);
-        result->setAnimationType(geode::ui::Button::AnimationType::Scale);
+        result->setAnimationType(geode::Button::AnimationType::Scale);
         result->setScaleMultiplier(.965f);
         result->setSelectedDuration(.08f);
         result->setUnselectedDuration(.12f);
@@ -157,7 +157,7 @@ namespace hive::ui {
         return result;
     }
 
-    inline geode::ui::Button* menuButton(
+    inline geode::Button* menuButton(
         CCNode* parent,
         std::string const& text,
         CCSize size,
@@ -169,7 +169,7 @@ namespace hive::ui {
     ) {
         auto result = button(
             parent, text, size, center,
-            [target, selector](geode::ui::Button* sender) {
+            [target, selector](geode::Button* sender) {
                 if (target && selector) {
                     (target->*selector)(static_cast<CCObject*>(sender));
                 }
@@ -206,6 +206,7 @@ namespace hive::ui {
             if (!dimmer) return false;
             dimmer->setAnchorPoint({0.f, 0.f});
             dimmer->setPosition({0.f, 0.f});
+            dimmer->setTag(0);
             addChild(dimmer, 0);
 
             auto shadow = CCLayerColor::create(
@@ -251,14 +252,19 @@ namespace hive::ui {
             m_mainLayer->setPosition({m_windowWidth * .5f, m_windowHeight * .5f});
             surface->addChild(m_mainLayer, 3);
 
-            setOpacity(0);
-            runAction(CCFadeIn::create(.18f));
+            dimmer->setOpacity(0);
+            dimmer->runAction(CCFadeTo::create(.18f, colors::backdrop.a));
+            surface->setOpacity(0);
             surface->setScale(.94f);
-            surface->runAction(CCEaseBackOut::create(CCScaleTo::create(.28f, 1.f)));
+            surface->runAction(CCSpawn::create(
+                CCFadeIn::create(.18f),
+                CCEaseBackOut::create(CCScaleTo::create(.28f, 1.f)),
+                nullptr
+            ));
 
             button(surface, "×", {34.f, 34.f},
                 {m_windowWidth - 28.f, m_windowHeight - 27.f},
-                [this](geode::ui::Button*) { close(); }, false, true);
+                [this](geode::Button*) { close(); }, false, true);
 
             return true;
         }
@@ -285,11 +291,22 @@ namespace hive::ui {
 
         virtual void close() {
             if (!getParent()) return;
-            runAction(CCSequence::create(
-                CCFadeOut::create(.12f),
-                CCCallFunc::create(this, callfunc_selector(Window::finishClose)),
-                nullptr
-            ));
+            if (auto dimmer = typeinfo_cast<CCLayerColor*>(getChildByTag(0))) {
+                dimmer->runAction(CCFadeOut::create(.12f));
+            }
+            if (m_surface) {
+                m_surface->runAction(CCSequence::create(
+                    CCSpawn::create(
+                        CCFadeOut::create(.12f),
+                        CCEaseSineIn::create(CCScaleTo::create(.12f, .96f)),
+                        nullptr
+                    ),
+                    CCCallFunc::create(this, callfunc_selector(Window::finishClose)),
+                    nullptr
+                ));
+            } else {
+                finishClose();
+            }
         }
 
         void show() {

@@ -76,7 +76,7 @@ namespace {
         return label;
     }
 
-    geode::ui::Button* createCreatorButton(
+    geode::Button* createCreatorButton(
         CCMenu* menu,
         CCObject* target,
         SEL_MenuHandler callback,

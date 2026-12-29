@@ -935,7 +935,7 @@ class $modify(HiveInputMonitorPauseLayer, PauseLayer) {
 
         auto item = hive::ui::button(menu, "HIVE HUD", {88.f, 32.f},
             {menu->getContentSize().width * .5f, 20.f},
-            [this](geode::ui::Button*) { openInputMonitorEditor(nullptr); }, false, true);
+            [this](geode::Button*) { openInputMonitorEditor(nullptr); }, false, true);
         if (item) item->setID("hive-input-monitor-editor-button"_spr);
     }
 

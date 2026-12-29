@@ -92,7 +92,7 @@ class HiveWorkspace final : public hive::ui::Window {
     void pageButton(
         std::string const& text,
         CCPoint center,
-        geode::ui::Button::ButtonCallback callback,
+        geode::Button::ButtonCallback callback,
         bool primary = false,
         float width = 174.f
     ) {
@@ -164,7 +164,7 @@ class HiveWorkspace final : public hive::ui::Window {
             const bool selected = page == m_pageIndex;
             auto nav = hive::ui::button(sidebar, item.text,
                 {m_sidebarWidth - 28.f, 34.f}, {m_sidebarWidth * .5f, y},
-                [this, page](geode::ui::Button*) { changePage(page); },
+                [this, page](geode::Button*) { changePage(page); },
                 selected, true);
             if (nav) nav->setTouchMultiplier(1.08f);
             y -= 40.f;
@@ -196,17 +196,17 @@ class HiveWorkspace final : public hive::ui::Window {
             {27.f, m_contentHeight - 236.f}, 11.f, ccc3(169, 183, 205));
         const float rowY = m_contentHeight - 282.f;
         pageButton("INPUT MONITOR", {m_contentWidth * .29f, rowY},
-            [](geode::ui::Button*) {
+            [](geode::Button*) {
                 const bool enabled = !hive::input::isEnabled();
                 hive::input::setEnabled(enabled);
                 hive::notify("Input Monitor", enabled ? "Enabled." : "Disabled.");
             }, true);
         pageButton("SET SESSION GOAL", {m_contentWidth * .70f, rowY},
-            [this](geode::ui::Button*) { cycleGoal(); });
+            [this](geode::Button*) { cycleGoal(); });
         pageButton("PERFORMANCE HUD", {m_contentWidth * .29f, rowY - 52.f},
-            [this](geode::ui::Button*) { togglePerformance(); });
+            [this](geode::Button*) { togglePerformance(); });
         pageButton("CREATOR NOTES", {m_contentWidth * .70f, rowY - 52.f},
-            [](geode::ui::Button*) { hive::creator::openEditor(); });
+            [](geode::Button*) { hive::creator::openEditor(); });
 
         hive::ui::label(m_page,
             "A focused desktop-style control center for your sessions and editor work.",
@@ -238,18 +238,18 @@ class HiveWorkspace final : public hive::ui::Window {
         const float y = 78.f;
         pageButton(hive::input::isEnabled() ? "INPUT MONITOR ON" : "INPUT MONITOR OFF",
             {m_contentWidth * .27f, y},
-            [](geode::ui::Button*) {
+            [](geode::Button*) {
                 const bool enabled = !hive::input::isEnabled();
                 hive::input::setEnabled(enabled);
                 hive::notify("Input Monitor", enabled ? "Enabled." : "Disabled.");
             }, true, 182.f);
         pageButton(hive::performance::isEnabled() ? "FPS MONITOR ON" : "FPS MONITOR OFF",
             {m_contentWidth * .72f, y},
-            [this](geode::ui::Button*) { togglePerformance(); }, false, 182.f);
+            [this](geode::Button*) { togglePerformance(); }, false, 182.f);
         pageButton("INPUT HISTORY", {m_contentWidth * .27f, 32.f},
-            [](geode::ui::Button*) { hive::input::openHistory(); }, false, 182.f);
+            [](geode::Button*) { hive::input::openHistory(); }, false, 182.f);
         pageButton("CUSTOMIZE INPUT HUD", {m_contentWidth * .72f, 32.f},
-            [](geode::ui::Button*) { hive::input::openEditor(); }, false, 182.f);
+            [](geode::Button*) { hive::input::openEditor(); }, false, 182.f);
     }
 
     void buildCreator() {
@@ -264,9 +264,9 @@ class HiveWorkspace final : public hive::ui::Window {
                 hive::creator::taskCount(), hive::creator::checkpointCount(),
                 hive::creator::historyCount()), true);
         pageButton("OPEN CREATOR NOTES", {m_contentWidth * .5f, 145.f},
-            [](geode::ui::Button*) { hive::creator::openEditor(); }, true, 230.f);
+            [](geode::Button*) { hive::creator::openEditor(); }, true, 230.f);
         pageButton("SAVE WORKSPACE CHECKPOINT", {m_contentWidth * .5f, 92.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 const auto key = fmt::format("hive-v4.build-notes.count");
                 const int count = readInt(key.c_str()) + 1;
                 saveInt(key.c_str(), count);
@@ -291,7 +291,7 @@ class HiveWorkspace final : public hive::ui::Window {
             {27.f, 104.f}, 11.f, ccc3(147, 163, 187), {0.f, .5f},
             m_contentWidth - 54.f);
         pageButton("CLEAR LOCAL ACTIVITY", {m_contentWidth * .5f, 55.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 saveInt(notificationsCountKey, 0);
                 saveString(notificationsLastKey, "");
                 notify("Social", "Local activity cleared.");
@@ -308,7 +308,7 @@ class HiveWorkspace final : public hive::ui::Window {
             "Master switch for local Hive Utilities modules", enabled);
         pageButton(enabled ? "DISABLE ALL MODULES" : "ENABLE ALL MODULES",
             {m_contentWidth * .5f, 176.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 const bool next = !readBool(modulesEnabledKey, true);
                 saveBool(modulesEnabledKey, next);
                 notify("Hive modules", next ? "Enabled." : "Disabled.");
@@ -328,7 +328,7 @@ class HiveWorkspace final : public hive::ui::Window {
             {m_contentWidth - 54.f, 84.f}, "ACTIVE THEME", theme,
             "Obsidian: violet / Arctic: cyan", true);
         pageButton("SWITCH THEME", {m_contentWidth * .5f, 214.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 const bool arctic = readString(themeKey, "Obsidian") != "Arctic";
                 saveString(themeKey, arctic ? "Arctic" : "Obsidian");
                 notify("Appearance", arctic ? "Arctic theme selected." : "Obsidian theme selected.");
@@ -339,7 +339,7 @@ class HiveWorkspace final : public hive::ui::Window {
             {m_contentWidth - 54.f, 66.f}, "WORKSPACE PROFILE", profile,
             "Default / Creator / Practice");
         pageButton("CYCLE PROFILE", {m_contentWidth * .5f, 72.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 const auto current = readString(profileKey, "Default");
                 const auto next = current == "Default" ? "Creator"
                     : current == "Creator" ? "Practice" : "Default";
@@ -367,7 +367,7 @@ class HiveWorkspace final : public hive::ui::Window {
             "LEVEL COMPLETIONS", fmt::format("{}", stats.completions),
             "for the last selected level");
         pageButton("RESET INPUT STATISTICS", {m_contentWidth * .5f, 50.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 hive::input::resetLifetimeStats();
                 saveInt(goalProgressKey, 0);
                 notify("Analytics", "Saved input totals and goal progress reset.");
@@ -382,17 +382,17 @@ class HiveWorkspace final : public hive::ui::Window {
             "100 INSIGHTS",
             "Session / Performance / Input / Attempts / Creator / System", true);
         pageButton("OPEN FEATURE SUITE", {m_contentWidth * .5f, 188.f},
-            [](geode::ui::Button*) { hive::features::open(); }, true, 240.f);
+            [](geode::Button*) { hive::features::open(); }, true, 240.f);
         pageButton(hive::features::sessionHudEnabled() ? "SESSION HUD: ON" : "SESSION HUD: OFF",
             {m_contentWidth * .5f, 130.f},
-            [this](geode::ui::Button*) {
+            [this](geode::Button*) {
                 const bool next = !hive::features::sessionHudEnabled();
                 hive::features::setSessionHudEnabled(next);
                 notify("Session HUD", next ? "Enabled." : "Disabled.");
                 changePage(m_pageIndex);
             }, false, 240.f);
         pageButton("INPUT EVENT HISTORY", {m_contentWidth * .5f, 72.f},
-            [](geode::ui::Button*) { hive::input::openHistory(); }, false, 240.f);
+            [](geode::Button*) { hive::input::openHistory(); }, false, 240.f);
     }
 
     void cycleGoal() {
@@ -446,7 +446,7 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         auto button = hive::ui::button(this, "HIVE", {92.f, 42.f}, {78.f, 42.f},
-            [](geode::ui::Button*) {
+            [](geode::Button*) {
                 if (auto popup = HiveWorkspace::create()) popup->show();
             }, true);
         if (button) {
