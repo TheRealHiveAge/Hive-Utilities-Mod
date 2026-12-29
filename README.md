@@ -1,32 +1,28 @@
-# Hive Utilities v3
+# Hive Utilities v3.1.0
 
 A Geometry Dash utility workspace targeting Geode SDK **6.2.0**.
 
 ## Workspace
 
-- Responsive popup layout that adapts to the available screen size.
-- Native Geometry Dash button styling, clearer type hierarchy, and a persistent seven-page navigation sidebar.
-- Dashboard, Gameplay, Creator, Social, Modules, Settings, and Statistics pages.
+- Responsive popup with Dashboard, Gameplay, Creator, Social, Modules, Settings, Statistics and Feature Suite pages.
+- Native Geometry Dash button styling and a persistent navigation sidebar.
+- Local-first storage through Geode saved values.
 
-## Implemented features
+## Gameplay and creator tools
 
-- **Input Monitor:** Classic and Platformer input state, P1/P2 state display, press/release totals, and rolling one-second CPS.
-- **HUD placement:** choose one of the four screen corners; the new position is applied when the next level starts.
-- **Session Goals:** cycle through 100, 250, and 500 jump-input targets. Changing the target resets its progress.
-- **Session Statistics:** lifetime input total and personal best CPS are saved locally. Current-attempt presses and releases are shown separately.
-- **Build Notes:** save local checkpoints with a running count and the latest checkpoint label. This is not yet a free-form note editor or full history.
-- **Local Notifications:** count and show the latest local event, with a clear-history action.
-- **Themes and Profiles:** local Obsidian/Arctic theme and Default/Creator/Practice profile selections.
-- **Module switch:** disables the current input-tracking module and its counters.
+- **Input Monitor Pro:** Classic and Platformer input state, P1/P2, press/release totals, rolling CPS, input history, personal records and an editable HUD.
+- **FPS & Performance Monitor:** current FPS, rolling average, minimum FPS, frame time and instability warnings.
+- **Attempt Analyzer:** attempts, deaths, completions, best progress, average progress and recent outcome history.
+- **Session Goals:** jump-input goals with progress tracking.
+- **Creator Notes:** per-level notes, tasks, checkpoints and change history.
+- **Session HUD:** session uptime, attempt duration, best/recent progress, FPS, CPS and goal progress.
+- **Feature Suite:** 100 live insights across session, performance, input, attempts, creator, goals, HUD, workspace, history and diagnostics. The dashboard values are computed from live or locally saved data; unavailable metrics are labelled accordingly.
+- **Local Notifications, Themes, Profiles and session statistics.**
 
-## Not connected or not ready
+## Audio safety
 
-- Trigger Organizer remains disabled until safe Geometry Dash editor-object traversal is validated.
-- Build Notes still needs editable notes and a browsable checkpoint history.
-- Social friends/messages need an account integration.
-- Hive Cloud needs a real backend and account system.
-- Geode remains responsible for installing and loading third-party mods.
+Hive Utilities v3.1.0 does not install audio hooks or call the game's audio playback, pause, stop or volume APIs. The session overlay only reads gameplay statistics and draws UI labels.
 
 ## Build
 
-The GitHub Actions workflow builds the mod for Windows with Geode SDK **6.2.0**. CMake compiles only `hive-v3/src/*.cpp`; legacy source folders are outside the v3 build boundary.
+GitHub Actions builds the mod for Windows using Geode SDK **6.2.0**. CMake compiles `hive-v3/src/*.cpp`; legacy source folders are outside the v3 build boundary.

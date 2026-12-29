@@ -1,10 +1,16 @@
 {
   "geode": "6.2.0",
-  "gd": { "win": "*", "android": "*" },
+  "gd": {
+    "win": "*",
+    "android": "*"
+  },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.0.0",
+  "version": "v3.1.0",
   "developer": "HiveDot",
-  "description": "A clean, modular utility workspace for Geometry Dash.",
-  "tags": ["utility", "interface"]
+  "description": "A modular Geometry Dash utility suite with 100 live insights, session tracking and creator tools.",
+  "tags": [
+    "utility",
+    "interface"
+  ]
 }

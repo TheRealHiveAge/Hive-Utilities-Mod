@@ -5,6 +5,7 @@
 #include "InputMonitor.hpp"
 #include "GameplayTools.hpp"
 #include "CreatorNotes.hpp"
+#include "FeatureSuite.hpp"
 
 #include <algorithm>
 #include <string>
@@ -235,6 +236,7 @@ class HiveWorkspace final : public Popup {
             case 4: buildExtensions(); break;
             case 5: buildSettings(); break;
             case 6: buildStats(); break;
+            case 7: buildFeatureSuite(); break;
             default: buildDashboard(); break;
         }
     }
@@ -266,15 +268,16 @@ class HiveWorkspace final : public Popup {
             {"SOCIAL", menu_selector(HiveWorkspace::navSocial)},
             {"MODULES", menu_selector(HiveWorkspace::navExtensions)},
             {"SETTINGS", menu_selector(HiveWorkspace::navSettings)},
-            {"STATISTICS", menu_selector(HiveWorkspace::navStats)}
+            {"STATISTICS", menu_selector(HiveWorkspace::navStats)},
+            {"FEATURES", menu_selector(HiveWorkspace::navFeatureSuite)}
         };
 
-        const float step = std::max(31.f, (sideHeight - 112.f) / 6.f);
+        const float step = std::max(28.f, (sideHeight - 112.f) / 7.f);
         const float bottom = (m_popupHeight - sideHeight) * .5f + 45.f;
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < 8; ++i) {
             auto item = hive::createButton(tabs[i].title, this, tabs[i].callback, .54f);
             if (!item) continue;
-            item->setPosition({m_sidebarCenterX, bottom + static_cast<float>(6 - i) * step});
+            item->setPosition({m_sidebarCenterX, bottom + static_cast<float>(7 - i) * step});
             item->setTag(i);
             menu->addChild(item);
         }
@@ -372,6 +375,25 @@ class HiveWorkspace final : public Popup {
             {left, rowTwo}, .48f);
         pageButton("EDIT INPUT HUD", menu_selector(HiveWorkspace::editInputMonitor),
             {right, rowTwo}, .48f);
+    }
+
+    void buildFeatureSuite() {
+        pageTitle("FEATURE SUITE", "100 LIVE INSIGHTS AND SESSION TOOLS");
+        addCard(m_page, {m_pageWidth * .5f, m_pageHeight - 126.f},
+            {m_pageWidth - 36.f, 84.f}, "FEATURE LIBRARY", "100 INSIGHTS",
+            "Ten categories covering session, performance, input, attempts and creator data");
+        pageButton("OPEN FEATURE SUITE", menu_selector(HiveWorkspace::openFeatureSuite),
+            {m_pageWidth * .5f, m_pageHeight - 222.f}, .66f);
+        const float left = m_pageWidth * .27f;
+        const float right = m_pageWidth * .73f;
+        pageButton(hive::features::sessionHudEnabled() ? "SESSION HUD: ON" : "SESSION HUD: OFF",
+            menu_selector(HiveWorkspace::toggleSessionHud), {left, 66.f}, .48f);
+        pageButton("INPUT HISTORY", menu_selector(HiveWorkspace::openInputHistory),
+            {right, 66.f}, .48f);
+        hive::createLabel(m_page,
+            "The session overlay is local and does not hook game audio.",
+            {19.f, 25.f}, .37f, ccc3(190, 205, 220), "chatFont.fnt",
+            m_pageWidth - 38.f);
     }
 
     void buildCreator() {
@@ -564,6 +586,16 @@ public:
     void navExtensions(CCObject*) { replacePage(4); }
     void navSettings(CCObject*) { replacePage(5); }
     void navStats(CCObject*) { replacePage(6); }
+    void navFeatureSuite(CCObject*) { replacePage(7); }
+
+    void openFeatureSuite(CCObject*) { hive::features::open(); }
+
+    void toggleSessionHud(CCObject*) {
+        const bool enabled = !hive::features::sessionHudEnabled();
+        hive::features::setSessionHudEnabled(enabled);
+        hive::notify("Session HUD", enabled ? "Enabled for active and future levels." : "Disabled.");
+        replacePage(m_pageIndex);
+    }
 
     void toggleInputMonitor(CCObject*) {
         bool enabled = !hive::input::isEnabled();
