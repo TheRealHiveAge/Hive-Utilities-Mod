@@ -261,7 +261,7 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
         PlayLayer::setupHasCompleted();
 
         if (m_level) {
-            const int levelId = static_cast<int>(m_level->m_levelID.value);
+            const int levelId = static_cast<int>(m_level->m_levelID);
             const std::string levelName = m_level->m_levelName.c_str();
             if (auto mod = Mod::get()) {
                 mod->setSavedValue<int>(lastLevelIdKey, levelId);
@@ -281,7 +281,7 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
         if (m_playerDied && !deathRecordedThisAttempt && m_level) {
             deathRecordedThisAttempt = true;
             appendProgress(
-                static_cast<int>(m_level->m_levelID.value),
+                static_cast<int>(m_level->m_levelID),
                 static_cast<int>(std::lround(getCurrentPercent())),
                 true
             );
@@ -291,7 +291,7 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
     void levelComplete() {
         if (!completionRecordedThisAttempt && m_level) {
             completionRecordedThisAttempt = true;
-            appendProgress(static_cast<int>(m_level->m_levelID.value), 100, false);
+            appendProgress(static_cast<int>(m_level->m_levelID), 100, false);
         }
         PlayLayer::levelComplete();
     }
@@ -300,14 +300,14 @@ class $modify(HiveGameplayToolsPlayLayer, PlayLayer) {
         PlayLayer::resetLevel();
         deathRecordedThisAttempt = false;
         completionRecordedThisAttempt = false;
-        if (m_level) beginAttempt(static_cast<int>(m_level->m_levelID.value));
+        if (m_level) beginAttempt(static_cast<int>(m_level->m_levelID));
     }
 
     void fullReset() {
         PlayLayer::fullReset();
         deathRecordedThisAttempt = false;
         completionRecordedThisAttempt = false;
-        if (m_level) beginAttempt(static_cast<int>(m_level->m_levelID.value));
+        if (m_level) beginAttempt(static_cast<int>(m_level->m_levelID));
     }
 
     void onQuit() {
