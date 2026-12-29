@@ -76,7 +76,7 @@ namespace {
         return label;
     }
 
-    CCMenuItemSpriteExtra* createCreatorButton(
+    geode::ui::Button* createCreatorButton(
         CCMenu* menu,
         CCObject* target,
         SEL_MenuHandler callback,

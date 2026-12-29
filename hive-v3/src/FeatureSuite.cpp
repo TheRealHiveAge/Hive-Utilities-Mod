@@ -591,7 +591,7 @@ namespace {
             parent->addChild(label);
         }
 
-        CCMenuItemSpriteExtra* makeButton(
+        geode::ui::Button* makeButton(
             CCMenu* menu,
             const char* title,
             SEL_MenuHandler callback,
