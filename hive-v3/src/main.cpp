@@ -52,7 +52,7 @@ namespace hive {
 using namespace hive;
 
 class HiveWorkspace final : public hive::ui::Window {
-    CCNode* m_page = nullptr;
+    CCLayerColor* m_page = nullptr;
     int m_pageIndex = 0;
     float m_popupWidth = 0.f;
     float m_popupHeight = 0.f;
@@ -107,7 +107,7 @@ class HiveWorkspace final : public hive::ui::Window {
             m_page = nullptr;
         }
 
-        m_page = CCNode::create();
+        m_page = CCLayerColor::create(ccc4(0, 0, 0, 0), m_contentWidth, m_contentHeight);
         if (!m_page) return;
         m_page->setContentSize({m_contentWidth, m_contentHeight});
         m_page->setAnchorPoint({0.f, 0.f});
