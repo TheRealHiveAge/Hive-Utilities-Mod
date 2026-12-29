@@ -435,7 +435,7 @@ class $modify(HiveCreatorEditorUI, EditorUI) {
         if (!EditorUI::init(editorLayer)) return false;
         if (editorLayer && editorLayer->m_level) {
             const std::string levelName = editorLayer->m_level->m_levelName.c_str();
-            int levelId = static_cast<int>(editorLayer->m_level->m_levelID.value());
+            int levelId = static_cast<int>(editorLayer->m_level->m_levelID);
             if (levelId <= 0) {
                 uint32_t hash = 2166136261u;
                 for (unsigned char ch : levelName) {
