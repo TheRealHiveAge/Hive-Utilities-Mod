@@ -1,17 +1,21 @@
 {
   "geode": "6.2.0",
-  "gd": { "win": "*", "android": "*" },
+  "gd": {
+    "win": "*",
+    "android": "*"
+  },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
   "version": "v3.2.0",
   "developer": "HiveDot",
   "description": "A custom desktop-style utility workspace with animated panels, performance tools, input analytics and creator notes.",
-  "tags": ["utility", "interface", "gameplay", "editor"],
-  "dependencies": [
-    {
-      "id": "geode.node-ids",
-      "version": ">=v1.25.1",
-      "importance": "required"
-    }
-  ]
+  "tags": [
+    "utility",
+    "interface",
+    "gameplay",
+    "editor"
+  ],
+  "dependencies": {
+    "geode.node-ids": ">=v1.25.1"
+  }
 }
