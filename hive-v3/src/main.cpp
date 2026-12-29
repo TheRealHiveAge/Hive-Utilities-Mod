@@ -3,6 +3,8 @@
 #include <Geode/modify/MenuLayer.hpp>
 
 #include "InputMonitor.hpp"
+#include "GameplayTools.hpp"
+#include "CreatorNotes.hpp"
 
 #include <algorithm>
 #include <string>
@@ -310,7 +312,7 @@ class HiveWorkspace final : public Popup {
         if (!compact) {
             pageButton("HUD POSITION", menu_selector(HiveWorkspace::cycleHudCorner),
                 {left, m_pageHeight - 323.f}, .64f);
-            pageButton("SAVE BUILD NOTE", menu_selector(HiveWorkspace::saveBuildNote),
+            pageButton("CREATOR NOTES", menu_selector(HiveWorkspace::openCreatorNotes),
                 {right, m_pageHeight - 323.f}, .64f);
             hive::createLabel(m_page,
                 fmt::format("PROFILE: {}     THEME: {}",
@@ -322,62 +324,80 @@ class HiveWorkspace final : public Popup {
     }
 
     void buildGameplay() {
-        pageTitle("GAMEPLAY", "LIVE INPUT TRACKING AND SESSION CONTROLS");
+        pageTitle("GAMEPLAY", "PERFORMANCE, ATTEMPTS AND INPUT ANALYSIS");
 
-        const bool compact = m_pageHeight < 340.f;
-        addCard(m_page, {m_pageWidth * .5f, m_pageHeight - 126.f},
-            {m_pageWidth - 36.f, compact ? 72.f : 82.f}, "INPUT MONITOR",
-            hive::input::isEnabled() ? "ENABLED" : "DISABLED",
-            "HUD tracks Classic and Platformer inputs");
-        pageButton(
-            hive::input::isEnabled() ? "DISABLE INPUT MONITOR" : "ENABLE INPUT MONITOR",
-            menu_selector(HiveWorkspace::toggleInputMonitor),
-            {m_pageWidth * .5f, m_pageHeight - (compact ? 205.f : 196.f)}, .62f
-        );
+        const auto stats = hive::attempts::currentStats();
+        const bool hasLevel = stats.levelId != 0;
+        const float cardWidth = (m_pageWidth - 54.f) * .5f;
+        const float firstY = m_pageHeight * .64f;
+        const float secondY = m_pageHeight * .43f;
+        const CCSize cardSize{cardWidth, 58.f};
 
-        if (compact) {
-            pageButton(
-                fmt::format("HUD CORNER: {}", hive::hudCornerName(hive::input::hudCorner())),
-                menu_selector(HiveWorkspace::cycleHudCorner),
-                {m_pageWidth * .5f, 28.f}, .54f
-            );
-            return;
+        addCard(m_page, {18.f + cardWidth * .5f, firstY}, cardSize,
+            "ATTEMPTS", hasLevel ? fmt::format("{}", stats.attempts) : "--",
+            "tracked for the last level");
+        addCard(m_page, {36.f + cardWidth * 1.5f, firstY}, cardSize,
+            "BEST PROGRESS", hasLevel ? fmt::format("{}%", stats.bestProgress) : "--",
+            "highest recorded run");
+        addCard(m_page, {18.f + cardWidth * .5f, secondY}, cardSize,
+            "AVERAGE PROGRESS", hasLevel ? fmt::format("{}%", stats.averageProgress) : "--",
+            "average of recorded outcomes");
+        addCard(m_page, {36.f + cardWidth * 1.5f, secondY}, cardSize,
+            "DEATHS", hasLevel ? fmt::format("{}", stats.deaths) : "--",
+            "recorded failed attempts");
+
+        std::string progressHistory = "RECENT PROGRESS: ";
+        if (stats.recentProgress.empty()) {
+            progressHistory += hasLevel ? "No outcomes yet" : "Play a level to start tracking";
+        } else {
+            const size_t count = std::min<size_t>(6, stats.recentProgress.size());
+            for (size_t i = stats.recentProgress.size() - count; i < stats.recentProgress.size(); ++i) {
+                if (i != stats.recentProgress.size() - count) progressHistory += "  |  ";
+                progressHistory += fmt::format("{}%", stats.recentProgress[i]);
+            }
         }
+        hive::createLabel(m_page, progressHistory,
+            {19.f, m_pageHeight * .285f}, .38f, ccc3(220, 225, 235),
+            "chatFont.fnt", m_pageWidth - 38.f);
 
-        const float cardWidth = (m_pageWidth - 48.f) * .5f;
-        addCard(m_page, {18.f + cardWidth * .5f, 83.f},
-            {cardWidth, 76.f}, "CURRENT CPS",
-            fmt::format("{}", hive::input::currentCps()),
-            "presses per second");
-        addCard(m_page, {30.f + cardWidth * 1.5f, 83.f},
-            {cardWidth, 76.f}, "RELEASE EVENTS",
-            fmt::format("{}", hive::input::releaseCount()),
-            "this attempt");
-        pageButton(
-            fmt::format("HUD CORNER: {}", hive::hudCornerName(hive::input::hudCorner())),
-            menu_selector(HiveWorkspace::cycleHudCorner),
-            {m_pageWidth * .5f, 25.f}, .57f
-        );
+        const float left = m_pageWidth * .27f;
+        const float right = m_pageWidth * .73f;
+        const float rowOne = m_pageHeight * .17f;
+        const float rowTwo = m_pageHeight * .075f;
+        pageButton(hive::input::isEnabled() ? "INPUT MONITOR: ON" : "INPUT MONITOR: OFF",
+            menu_selector(HiveWorkspace::toggleInputMonitor), {left, rowOne}, .47f);
+        pageButton(hive::performance::isEnabled() ? "FPS MONITOR: ON" : "FPS MONITOR: OFF",
+            menu_selector(HiveWorkspace::togglePerformanceMonitor), {right, rowOne}, .47f);
+        pageButton("INPUT HISTORY", menu_selector(HiveWorkspace::openInputHistory),
+            {left, rowTwo}, .48f);
+        pageButton("EDIT INPUT HUD", menu_selector(HiveWorkspace::editInputMonitor),
+            {right, rowTwo}, .48f);
     }
 
     void buildCreator() {
-        pageTitle("CREATOR", "TOOLS FOR LEVEL BUILDING");
+        pageTitle("CREATOR", "LEVEL-SPECIFIC NOTES AND BUILD HISTORY");
 
-        addCard(m_page, {m_pageWidth * .5f, m_pageHeight - 130.f},
-            {m_pageWidth - 36.f, 88.f}, "BUILD NOTES",
-            fmt::format("{} CHECKPOINTS", hive::readInt(hive::notesCountKey)),
-            hive::readString(hive::notesLastKey, "No checkpoint saved yet."));
-        pageButton("SAVE BUILD CHECKPOINT",
-            menu_selector(HiveWorkspace::saveBuildNote),
-            {m_pageWidth * .5f, m_pageHeight - 220.f}, .68f);
+        const int levelId = hive::creator::currentLevelId();
+        const auto levelName = hive::creator::currentLevelName();
+        const std::string levelDisplay = levelId == 0 ? "NO LEVEL SELECTED" : levelName;
+        addCard(m_page, {m_pageWidth * .5f, m_pageHeight - 132.f},
+            {m_pageWidth - 36.f, 88.f}, "CREATOR NOTES",
+            levelDisplay,
+            fmt::format("{} tasks  |  {} checkpoints  |  {} updates",
+                hive::creator::taskCount(),
+                hive::creator::checkpointCount(),
+                hive::creator::historyCount()));
+        pageButton("OPEN CREATOR NOTES",
+            menu_selector(HiveWorkspace::openCreatorNotes),
+            {m_pageWidth * .5f, m_pageHeight - 224.f}, .65f);
 
         hive::createLabel(m_page,
-            "Checkpoints are stored locally and survive game restarts.",
-            {19.f, 54.f}, .42f, ccc3(235, 235, 235), "chatFont.fnt",
+            "Notes, tasks, checkpoints and change history are saved per level.",
+            {19.f, 58.f}, .40f, ccc3(235, 235, 235), "chatFont.fnt",
             m_pageWidth - 38.f);
         hive::createLabel(m_page,
-            "Trigger Organizer remains disabled until editor traversal is validated.",
-            {19.f, 25.f}, .37f, ccc3(190, 190, 190), "chatFont.fnt",
+            "Enter a level editor once to select its notes workspace.",
+            {19.f, 32.f}, .38f, ccc3(190, 190, 190), "chatFont.fnt",
             m_pageWidth - 38.f);
     }
 
@@ -439,8 +459,11 @@ class HiveWorkspace final : public Popup {
                 {left, 68.f}, .58f);
             pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
                 {right, 68.f}, .56f);
-            pageButton("EDIT INPUT MONITOR", menu_selector(HiveWorkspace::editInputMonitor),
-                {m_pageWidth * .5f, 24.f}, .58f);
+            pageButton("EDIT INPUT HUD", menu_selector(HiveWorkspace::editInputMonitor),
+                {left, 24.f}, .50f);
+            pageButton(hive::performance::isEnabled() ? "FPS: ON" : "FPS: OFF",
+                menu_selector(HiveWorkspace::togglePerformanceMonitor),
+                {right, 24.f}, .50f);
             return;
         }
 
@@ -448,10 +471,11 @@ class HiveWorkspace final : public Popup {
             {left, m_pageHeight - 222.f}, .66f);
         pageButton("CHANGE PROFILE", menu_selector(HiveWorkspace::cycleProfile),
             {right, m_pageHeight - 222.f}, .66f);
-        pageButton("EDIT INPUT MONITOR", menu_selector(HiveWorkspace::editInputMonitor),
-            {left, m_pageHeight - 278.f}, .66f);
-        pageButton("RESET STATISTICS", menu_selector(HiveWorkspace::resetStats),
-            {right, m_pageHeight - 278.f}, .66f);
+        pageButton("EDIT INPUT HUD", menu_selector(HiveWorkspace::editInputMonitor),
+            {left, m_pageHeight - 278.f}, .62f);
+        pageButton(hive::performance::isEnabled() ? "FPS MONITOR: ON" : "FPS MONITOR: OFF",
+            menu_selector(HiveWorkspace::togglePerformanceMonitor),
+            {right, m_pageHeight - 278.f}, .58f);
 
         hive::createLabel(m_page,
             fmt::format("PROFILE: {}", hive::readString(hive::profileKey, "Default")),
@@ -560,6 +584,22 @@ public:
 
     void editInputMonitor(CCObject*) {
         hive::input::openEditor();
+    }
+
+    void openInputHistory(CCObject*) {
+        hive::input::openHistory();
+    }
+
+    void togglePerformanceMonitor(CCObject*) {
+        const bool enabled = !hive::performance::isEnabled();
+        hive::performance::setEnabled(enabled);
+        hive::notify("FPS & Performance Monitor",
+            enabled ? "Performance overlay enabled." : "Performance overlay disabled.");
+        replacePage(m_pageIndex);
+    }
+
+    void openCreatorNotes(CCObject*) {
+        hive::creator::openEditor();
     }
 
     void cycleHudCorner(CCObject*) {

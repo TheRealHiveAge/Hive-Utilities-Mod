@@ -14,6 +14,7 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -26,6 +27,10 @@ namespace {
     constexpr char const* positionYKey = "hive-v4.input-monitor.position-y";
     constexpr char const* lifetimePressKey = "hive-v4.stats.lifetime-presses";
     constexpr char const* bestCpsKey = "hive-v4.stats.best-cps";
+    constexpr char const* bestCpsP1Key = "hive-v4.stats.best-cps-p1";
+    constexpr char const* bestCpsP2Key = "hive-v4.stats.best-cps-p2";
+    constexpr char const* historyKey = "hive-v4.input-monitor.history";
+    constexpr char const* hudStyleKey = "hive-v4.input-monitor.style";
 
     enum InputIndex : size_t {
         Jump = 0,
@@ -39,6 +44,11 @@ namespace {
     bool platformerMode = false;
     std::array<std::array<bool, InputCount>, 2> pressedInputs{};
     std::deque<std::chrono::steady_clock::time_point> recentPresses;
+    std::array<std::deque<std::chrono::steady_clock::time_point>, 2> recentPlayerPresses;
+    std::deque<std::string> recentInputHistory;
+    bool inputHistoryLoaded = false;
+    std::chrono::steady_clock::time_point lastAnyPress{};
+    float lastInputGap = 0.f;
     PlayLayer* activePlayLayer = nullptr;
     class InputMonitorHUD;
     InputMonitorHUD* activeHud = nullptr;
@@ -50,6 +60,9 @@ namespace {
         platformerMode = platformer;
         pressedInputs = {};
         recentPresses.clear();
+        recentPlayerPresses = {};
+        lastAnyPress = {};
+        lastInputGap = 0.f;
     }
 
     int cpsNow() {
@@ -59,6 +72,53 @@ namespace {
             recentPresses.pop_front();
         }
         return static_cast<int>(recentPresses.size());
+    }
+
+    int playerCpsNow(size_t player) {
+        if (player >= recentPlayerPresses.size()) return 0;
+        auto now = std::chrono::steady_clock::now();
+        auto& samples = recentPlayerPresses[player];
+        while (!samples.empty() && now - samples.front() > std::chrono::seconds(1)) {
+            samples.pop_front();
+        }
+        return static_cast<int>(samples.size());
+    }
+
+    int configuredHudStyle() {
+        auto mod = Mod::get();
+        return mod ? std::clamp(mod->getSavedValue<int>(hudStyleKey, 0), 0, 2) : 0;
+    }
+
+    char const* hudStyleName(int style) {
+        switch (style) {
+            case 1: return "NEON";
+            case 2: return "MINIMAL";
+            default: return "CLASSIC";
+        }
+    }
+
+    std::vector<std::string> loadHistoryVector() {
+        auto mod = Mod::get();
+        return mod ? mod->getSavedValue<std::vector<std::string>>(historyKey, std::vector<std::string>{})
+                   : std::vector<std::string>{};
+    }
+
+    void rememberInputEvent(size_t player, size_t input, bool down) {
+        auto mod = Mod::get();
+        if (!mod) return;
+        if (!inputHistoryLoaded) {
+            for (auto const& item : loadHistoryVector()) recentInputHistory.push_back(item);
+            inputHistoryLoaded = true;
+        }
+
+        static constexpr char const* actions[] = {"JUMP", "LEFT", "RIGHT"};
+        const char* action = input < InputCount ? actions[input] : "UNKNOWN";
+        recentInputHistory.push_back(fmt::format("{} {} {}",
+            player == 0 ? "P1" : "P2", action, down ? "PRESS" : "RELEASE"));
+        while (recentInputHistory.size() > 30) recentInputHistory.pop_front();
+
+        std::vector<std::string> stored(recentInputHistory.begin(), recentInputHistory.end());
+        mod->setSavedValue<std::vector<std::string>>(historyKey, stored);
     }
 
     void registerGameInput(bool down, int button, bool isPlayer1, bool platformer) {
@@ -75,7 +135,13 @@ namespace {
 
         if (down) {
             ++totalPresses;
-            recentPresses.push_back(std::chrono::steady_clock::now());
+            const auto now = std::chrono::steady_clock::now();
+            recentPresses.push_back(now);
+            recentPlayerPresses[player].push_back(now);
+            if (lastAnyPress.time_since_epoch().count() != 0) {
+                lastInputGap = std::chrono::duration<float, std::milli>(now - lastAnyPress).count();
+            }
+            lastAnyPress = now;
 
             auto mod = Mod::get();
             if (mod) {
@@ -85,6 +151,13 @@ namespace {
                 int current = cpsNow();
                 if (current > best) mod->setSavedValue<int>(bestCpsKey, current);
 
+                const char* playerBestKey = player == 0 ? bestCpsP1Key : bestCpsP2Key;
+                const int playerBest = mod->getSavedValue<int>(playerBestKey, 0);
+                const int playerCurrent = playerCpsNow(player);
+                if (playerCurrent > playerBest) {
+                    mod->setSavedValue<int>(playerBestKey, playerCurrent);
+                }
+
                 if (input == Jump) {
                     int progress = mod->getSavedValue<int>("hive-v4.session-goal.progress", 0) + 1;
                     mod->setSavedValue<int>("hive-v4.session-goal.progress", progress);
@@ -93,6 +166,7 @@ namespace {
         } else {
             ++totalReleases;
         }
+        rememberInputEvent(player, input, down);
     }
 
     CCLabelBMFont* makeLabel(
@@ -152,13 +226,33 @@ namespace {
         std::array<std::array<CCScale9Sprite*, InputCount>, 2> keycaps{};
         CCLabelBMFont* cpsLabel = nullptr;
         CCLabelBMFont* totalLabel = nullptr;
+        CCScale9Sprite* background = nullptr;
         bool platformer = false;
         float elapsed = 0.f;
 
         void setKeyState(CCScale9Sprite* key, bool down) {
             if (!key) return;
-            key->setColor(down ? ccc3(66, 185, 102) : ccc3(105, 112, 125));
-            key->setOpacity(down ? 255 : 215);
+            const int style = configuredHudStyle();
+            const auto neutral = style == 1 ? ccc3(88, 65, 145)
+                : style == 2 ? ccc3(85, 88, 94) : ccc3(105, 112, 125);
+            const auto active = style == 1 ? ccc3(55, 205, 245)
+                : style == 2 ? ccc3(255, 198, 70) : ccc3(66, 185, 102);
+            key->setColor(down ? active : neutral);
+            key->setOpacity(down ? 255 : (style == 2 ? 145 : 215));
+        }
+
+        void applyStyle() {
+            if (background) {
+                const int style = configuredHudStyle();
+                background->setColor(style == 1 ? ccc3(22, 18, 42)
+                    : style == 2 ? ccc3(12, 14, 18) : ccc3(30, 34, 42));
+                background->setOpacity(style == 2 ? 170 : 225);
+            }
+            for (size_t player = 0; player < 2; ++player) {
+                for (size_t input = 0; input < InputCount; ++input) {
+                    setKeyState(keycaps[player][input], pressedInputs[player][input]);
+                }
+            }
         }
 
         void addStatsRow(CCNode* parent, float y) {
@@ -194,7 +288,7 @@ namespace {
             setContentSize({width, height});
             setAnchorPoint({0.f, 1.f});
 
-            auto background = CCScale9Sprite::create("GJ_square01.png");
+            background = CCScale9Sprite::create("GJ_square01.png");
             if (!background) return false;
             background->setContentSize({width, height});
             background->setAnchorPoint({0.f, 0.f});
@@ -242,8 +336,13 @@ namespace {
                 addStatsRow(background, 17.f);
             }
 
+            applyStyle();
             scheduleUpdate();
             return true;
+        }
+
+        void refreshStyle() {
+            applyStyle();
         }
 
         void update(float dt) override {
@@ -490,7 +589,9 @@ namespace {
             );
             if (m_sizeLabel) {
                 const auto value = fmt::format(
-                    "SIZE: {}%", static_cast<int>(std::lround(requestedScale * 100.f))
+                    "SIZE: {}% | STYLE: {}",
+                    static_cast<int>(std::lround(requestedScale * 100.f)),
+                    hudStyleName(configuredHudStyle())
                 );
                 m_sizeLabel->setString(value.c_str());
             }
@@ -557,7 +658,7 @@ namespace {
 
             m_sizeLabel = CCLabelBMFont::create("SIZE: 100%", "goldFont.fnt");
             if (m_sizeLabel) {
-                m_sizeLabel->setPosition({popupWidth * .5f, 78.f});
+                m_sizeLabel->setPosition({popupWidth * .5f, 98.f});
                 m_sizeLabel->setScale(.48f);
                 m_sizeLabel->setColor(ccc3(255, 225, 120));
                 m_mainLayer->addChild(m_sizeLabel, 3);
@@ -572,6 +673,8 @@ namespace {
                     {popupWidth * .5f, 42.f});
                 addEditorButton(menu, "LARGER", menu_selector(InputMonitorEditorPopup::larger),
                     {popupWidth * .76f, 42.f});
+                addEditorButton(menu, "STYLE", menu_selector(InputMonitorEditorPopup::cycleStyle),
+                    {popupWidth * .5f, 78.f});
                 m_mainLayer->addChild(menu, 4);
             }
 
@@ -593,7 +696,76 @@ namespace {
             resetHudLayout();
             updatePreview();
         }
+
+        void cycleStyle(CCObject*) {
+            auto mod = Mod::get();
+            if (!mod) return;
+            mod->setSavedValue<int>(hudStyleKey, (configuredHudStyle() + 1) % 3);
+            if (activeHud) activeHud->refreshStyle();
+            if (m_previewHud) m_previewHud->refreshStyle();
+            updatePreview();
+        }
     };
+    class InputHistoryPopup final : public Popup {
+    public:
+        static InputHistoryPopup* create() {
+            auto node = new InputHistoryPopup();
+            if (node && node->init()) {
+                node->autorelease();
+                return node;
+            }
+            CC_SAFE_DELETE(node);
+            return nullptr;
+        }
+
+        bool init() override {
+            const auto win = CCDirector::sharedDirector()->getWinSize();
+            const float width = std::min(500.f, std::max(350.f, win.width * .82f));
+            const float height = std::min(390.f, std::max(300.f, win.height * .82f));
+            if (!Popup::init(width, height)) return false;
+
+            setTitle("INPUT MONITOR PRO", "goldFont.fnt", .76f, 16.f);
+            setKeypadEnabled(true);
+
+            const int p1 = playerCpsNow(0);
+            const int p2 = playerCpsNow(1);
+            auto mod = Mod::get();
+            const int p1Best = mod ? mod->getSavedValue<int>(bestCpsP1Key, 0) : 0;
+            const int p2Best = mod ? mod->getSavedValue<int>(bestCpsP2Key, 0) : 0;
+            const auto gapText = lastInputGap > 0.f
+                ? fmt::format("LAST INPUT GAP: {:.1f} ms", lastInputGap)
+                : "LAST INPUT GAP: --";
+
+            makeLabel(m_mainLayer, fmt::format("P1 CPS: {}  |  BEST: {}", p1, p1Best),
+                {24.f, height - 62.f}, .46f, ccc3(255, 255, 255), "chatFont.fnt");
+            makeLabel(m_mainLayer, fmt::format("P2 CPS: {}  |  BEST: {}", p2, p2Best),
+                {24.f, height - 88.f}, .46f, ccc3(255, 255, 255), "chatFont.fnt");
+            makeLabel(m_mainLayer, fmt::format("GLOBAL: {}/{}  |  TOTAL: {}",
+                cpsNow(), mod ? mod->getSavedValue<int>(bestCpsKey, 0) : 0, totalPresses),
+                {24.f, height - 114.f}, .46f, ccc3(255, 225, 120), "chatFont.fnt");
+            makeLabel(m_mainLayer, gapText,
+                {24.f, height - 140.f}, .44f, ccc3(180, 220, 255), "chatFont.fnt");
+
+            makeLabel(m_mainLayer, "RECENT INPUT EVENTS",
+                {24.f, height - 180.f}, .48f, ccc3(255, 225, 120), "goldFont.fnt");
+            auto history = loadHistoryVector();
+            if (history.empty()) {
+                makeLabel(m_mainLayer, "No registered inputs yet.",
+                    {24.f, height - 210.f}, .43f, ccc3(200, 200, 200), "chatFont.fnt");
+            } else {
+                const size_t count = std::min<size_t>(8, history.size());
+                for (size_t row = 0; row < count; ++row) {
+                    const auto& item = history[history.size() - 1 - row];
+                    makeLabel(m_mainLayer, item,
+                        {24.f, height - 210.f - static_cast<float>(row) * 21.f},
+                        .42f, ccc3(235, 235, 235), "chatFont.fnt",
+                        width - 48.f);
+                }
+            }
+            return true;
+        }
+    };
+
 }
 
 bool isEnabled() {
@@ -631,12 +803,42 @@ int bestCps() {
     return Mod::get()->getSavedValue<int>(bestCpsKey, 0);
 }
 
+int playerCps(int player) {
+    return player >= 0 && player < 2 ? playerCpsNow(static_cast<size_t>(player)) : 0;
+}
+
+int playerBestCps(int player) {
+    auto mod = Mod::get();
+    if (!mod || player < 0 || player > 1) return 0;
+    return mod->getSavedValue<int>(player == 0 ? bestCpsP1Key : bestCpsP2Key, 0);
+}
+
+float lastInputGapMs() {
+    return lastInputGap;
+}
+
+std::vector<std::string> inputHistory() {
+    return loadHistoryVector();
+}
+
+int hudStyle() {
+    return configuredHudStyle();
+}
+
 void resetLifetimeStats() {
-    Mod::get()->setSavedValue<int>(lifetimePressKey, 0);
-    Mod::get()->setSavedValue<int>(bestCpsKey, 0);
+    auto mod = Mod::get();
+    if (mod) {
+        mod->setSavedValue<int>(lifetimePressKey, 0);
+        mod->setSavedValue<int>(bestCpsKey, 0);
+        mod->setSavedValue<int>(bestCpsP1Key, 0);
+        mod->setSavedValue<int>(bestCpsP2Key, 0);
+    }
     totalPresses = 0;
     totalReleases = 0;
     recentPresses.clear();
+    recentPlayerPresses = {};
+    lastAnyPress = {};
+    lastInputGap = 0.f;
     pressedInputs = {};
 }
 
@@ -655,6 +857,12 @@ void setHudCorner(int corner) {
 
 void openEditor() {
     if (auto popup = InputMonitorEditorPopup::create()) {
+        popup->show();
+    }
+}
+
+void openHistory() {
+    if (auto popup = InputHistoryPopup::create()) {
         popup->show();
     }
 }
