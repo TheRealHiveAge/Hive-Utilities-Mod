@@ -4,7 +4,7 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
-#include <Geode/ui/Popup.hpp>
+#include "ModernUI.hpp"
 
 #include <algorithm>
 #include <array>
@@ -169,34 +169,30 @@ namespace {
         rememberInputEvent(player, input, down);
     }
 
-    CCLabelBMFont* makeLabel(
+    CCLabelTTF* makeLabel(
         CCNode* parent,
         std::string const& text,
         CCPoint position,
         float scale,
         ccColor3B color,
-        char const* font = "bigFont.fnt",
+        char const* font = "Arial",
         float maxWidth = 0.f
     ) {
         if (!parent) return nullptr;
-        auto label = CCLabelBMFont::create(text.c_str(), font);
+        auto label = CCLabelTTF::create(text.c_str(), "Arial", 24.f);
         if (!label) return nullptr;
         if (maxWidth > 0.f && label->getContentSize().width > 0.f) {
             scale = std::min(scale, maxWidth / label->getContentSize().width);
         }
         label->setAnchorPoint({0.f, .5f});
         label->setPosition(position);
-        label->setScale(scale);
+        label->setScale(maxWidth > 0.f && label->getContentSize().width > 0.f ? std::min(scale * 1.25f, maxWidth / label->getContentSize().width) : scale * 1.25f);
         label->setColor(color);
         parent->addChild(label);
         return label;
     }
 
-    ButtonSprite* makeKeySprite(std::string const& text, float scale) {
-        return ButtonSprite::create(text.c_str(), "goldFont.fnt", "GJ_button_01.png", scale);
-    }
-
-    CCScale9Sprite* makeKeycap(
+    CCLayerColor* makeKeycap(
         CCNode* parent,
         std::string const& caption,
         CCPoint center,
@@ -204,18 +200,17 @@ namespace {
     ) {
         if (!parent) return nullptr;
 
-        auto key = CCScale9Sprite::create("square02b_small.png");
+        auto key = CCLayerColor::create(ccc4(47, 58, 78, 230), size.width, size.height);
         if (!key) return nullptr;
-        key->setContentSize(size);
         key->setPosition(center);
         key->setColor(ccc3(105, 112, 125));
         key->setOpacity(215);
         parent->addChild(key, 2);
 
-        auto label = CCLabelBMFont::create(caption.c_str(), "chatFont.fnt");
+        auto label = CCLabelTTF::create(caption.c_str(), "Arial", 24.f);
         if (label) {
             label->setPosition({size.width * .5f, size.height * .5f});
-            label->setScale(.46f);
+            label->setScale(.76f);
             label->setColor(ccc3(255, 255, 255));
             key->addChild(label, 3);
         }
@@ -223,14 +218,14 @@ namespace {
     }
 
     class InputMonitorHUD final : public CCLayer {
-        std::array<std::array<CCScale9Sprite*, InputCount>, 2> keycaps{};
-        CCLabelBMFont* cpsLabel = nullptr;
-        CCLabelBMFont* totalLabel = nullptr;
-        CCScale9Sprite* background = nullptr;
+        std::array<std::array<CCLayerColor*, InputCount>, 2> keycaps{};
+        CCLabelTTF* cpsLabel = nullptr;
+        CCLabelTTF* totalLabel = nullptr;
+        CCLayerColor* background = nullptr;
         bool platformer = false;
         float elapsed = 0.f;
 
-        void setKeyState(CCScale9Sprite* key, bool down) {
+        void setKeyState(CCLayerColor* key, bool down) {
             if (!key) return;
             const int style = configuredHudStyle();
             const auto neutral = style == 1 ? ccc3(88, 65, 145)
@@ -257,13 +252,13 @@ namespace {
 
         void addStatsRow(CCNode* parent, float y) {
             makeLabel(parent, "CPS", {10.f, y}, .40f,
-                ccc3(255, 220, 105), "goldFont.fnt");
+                ccc3(255, 220, 105), "Arial");
             cpsLabel = makeLabel(parent, "0/0", {42.f, y}, .53f,
-                ccc3(255, 255, 255), "bigFont.fnt", 64.f);
+                ccc3(255, 255, 255), "Arial", 64.f);
             makeLabel(parent, "TOTAL", {112.f, y}, .40f,
-                ccc3(255, 220, 105), "goldFont.fnt");
+                ccc3(255, 220, 105), "Arial");
             totalLabel = makeLabel(parent, "0", {162.f, y}, .53f,
-                ccc3(255, 255, 255), "bigFont.fnt", 30.f);
+                ccc3(255, 255, 255), "Arial", 30.f);
         }
 
     public:
@@ -288,9 +283,8 @@ namespace {
             setContentSize({width, height});
             setAnchorPoint({0.f, 1.f});
 
-            background = CCScale9Sprite::create("GJ_square01.png");
+            background = CCLayerColor::create(ccc4(19, 25, 38, 242), width, height);
             if (!background) return false;
-            background->setContentSize({width, height});
             background->setAnchorPoint({0.f, 0.f});
             background->setPosition({0.f, 0.f});
             background->setColor(ccc3(30, 34, 42));
@@ -302,9 +296,9 @@ namespace {
                 constexpr float secondRowY = 49.f;
 
                 makeLabel(background, "P1", {10.f, firstRowY}, .40f,
-                    ccc3(255, 225, 120), "goldFont.fnt");
+                    ccc3(255, 225, 120), "Arial");
                 makeLabel(background, "P2", {10.f, secondRowY}, .40f,
-                    ccc3(255, 225, 120), "goldFont.fnt");
+                    ccc3(255, 225, 120), "Arial");
 
                 const std::array<float, InputCount> xPositions{58.f, 106.f, 156.f};
                 const std::array<std::string, InputCount> captions{"LEFT", "JUMP", "RIGHT"};
@@ -323,9 +317,9 @@ namespace {
                 addStatsRow(background, 18.f);
             } else {
                 makeLabel(background, "P1", {10.f, 49.f}, .40f,
-                    ccc3(255, 225, 120), "goldFont.fnt");
+                    ccc3(255, 225, 120), "Arial");
                 makeLabel(background, "P2", {108.f, 49.f}, .40f,
-                    ccc3(255, 225, 120), "goldFont.fnt");
+                    ccc3(255, 225, 120), "Arial");
 
                 keycaps[0][Jump] = makeKeycap(
                     background, "JUMP", {62.f, 49.f}, {52.f, 24.f}
@@ -555,10 +549,10 @@ namespace {
         }
     };
 
-    class InputMonitorEditorPopup final : public Popup {
+    class InputMonitorEditorPopup final : public hive::ui::Window {
         HudPreviewArea* m_previewArea = nullptr;
         InputMonitorHUD* m_previewHud = nullptr;
-        CCLabelBMFont* m_sizeLabel = nullptr;
+        CCLabelTTF* m_sizeLabel = nullptr;
         CCSize m_gameBounds = CCSizeZero;
         float m_previewScale = 1.f;
 
@@ -568,14 +562,7 @@ namespace {
             SEL_MenuHandler selector,
             CCPoint position
         ) {
-            auto sprite = ButtonSprite::create(
-                text, "goldFont.fnt", "GJ_button_02.png", .58f
-            );
-            if (!sprite) return;
-            auto item = CCMenuItemSpriteExtra::create(sprite, this, selector);
-            if (!item) return;
-            item->setPosition(position);
-            menu->addChild(item);
+            hive::ui::menuButton(menu, text, {116.f, 34.f}, position, this, selector);
         }
 
         void updatePreview() {
@@ -612,9 +599,9 @@ namespace {
             const auto win = CCDirector::sharedDirector()->getWinSize();
             float popupWidth = std::min(560.f, std::max(360.f, win.width * .82f));
             float popupHeight = std::min(420.f, std::max(300.f, win.height * .82f));
-            if (!Popup::init(popupWidth, popupHeight)) return false;
+            if (!Window::init(popupWidth, popupHeight)) return false;
 
-            setTitle("INPUT MONITOR", "goldFont.fnt", .78f, 18.f);
+            setTitle("INPUT MONITOR", "Arial", .78f, 18.f);
             setKeypadEnabled(true);
 
             m_gameBounds = win;
@@ -646,20 +633,20 @@ namespace {
             m_mainLayer->addChild(m_previewArea, 2);
 
             const float instructionY = previewY + previewHeight + 17.f;
-            auto instruction = CCLabelBMFont::create(
-                "DRAG THE HUD TO MOVE", "chatFont.fnt"
+            auto instruction = CCLabelTTF::create(
+                "DRAG THE HUD TO MOVE", "Arial", 18.f
             );
             if (instruction) {
                 instruction->setPosition({popupWidth * .5f, instructionY});
-                instruction->setScale(.48f);
+                instruction->setScale(.72f);
                 instruction->setColor(ccc3(225, 225, 225));
                 m_mainLayer->addChild(instruction, 3);
             }
 
-            m_sizeLabel = CCLabelBMFont::create("SIZE: 100%", "goldFont.fnt");
+            m_sizeLabel = CCLabelTTF::create("SIZE: 100%", "Arial", 24.f);
             if (m_sizeLabel) {
                 m_sizeLabel->setPosition({popupWidth * .5f, 98.f});
-                m_sizeLabel->setScale(.48f);
+                m_sizeLabel->setScale(.72f);
                 m_sizeLabel->setColor(ccc3(255, 225, 120));
                 m_mainLayer->addChild(m_sizeLabel, 3);
             }
@@ -706,7 +693,7 @@ namespace {
             updatePreview();
         }
     };
-    class InputHistoryPopup final : public Popup {
+    class InputHistoryPopup final : public hive::ui::Window {
     public:
         static InputHistoryPopup* create() {
             auto node = new InputHistoryPopup();
@@ -722,9 +709,9 @@ namespace {
             const auto win = CCDirector::sharedDirector()->getWinSize();
             const float width = std::min(500.f, std::max(350.f, win.width * .82f));
             const float height = std::min(390.f, std::max(300.f, win.height * .82f));
-            if (!Popup::init(width, height)) return false;
+            if (!Window::init(width, height)) return false;
 
-            setTitle("INPUT MONITOR PRO", "goldFont.fnt", .76f, 16.f);
+            setTitle("INPUT MONITOR PRO", "Arial", .76f, 16.f);
             setKeypadEnabled(true);
 
             const int p1 = playerCpsNow(0);
@@ -737,28 +724,28 @@ namespace {
                 : "LAST INPUT GAP: --";
 
             makeLabel(m_mainLayer, fmt::format("P1 CPS: {}  |  BEST: {}", p1, p1Best),
-                {24.f, height - 62.f}, .46f, ccc3(255, 255, 255), "chatFont.fnt");
+                {24.f, height - 62.f}, .46f, ccc3(255, 255, 255), "Arial");
             makeLabel(m_mainLayer, fmt::format("P2 CPS: {}  |  BEST: {}", p2, p2Best),
-                {24.f, height - 88.f}, .46f, ccc3(255, 255, 255), "chatFont.fnt");
+                {24.f, height - 88.f}, .46f, ccc3(255, 255, 255), "Arial");
             makeLabel(m_mainLayer, fmt::format("GLOBAL: {}/{}  |  TOTAL: {}",
                 cpsNow(), mod ? mod->getSavedValue<int>(bestCpsKey, 0) : 0, totalPresses),
-                {24.f, height - 114.f}, .46f, ccc3(255, 225, 120), "chatFont.fnt");
+                {24.f, height - 114.f}, .46f, ccc3(255, 225, 120), "Arial");
             makeLabel(m_mainLayer, gapText,
-                {24.f, height - 140.f}, .44f, ccc3(180, 220, 255), "chatFont.fnt");
+                {24.f, height - 140.f}, .44f, ccc3(180, 220, 255), "Arial");
 
             makeLabel(m_mainLayer, "RECENT INPUT EVENTS",
-                {24.f, height - 180.f}, .48f, ccc3(255, 225, 120), "goldFont.fnt");
+                {24.f, height - 180.f}, .48f, ccc3(255, 225, 120), "Arial");
             auto history = loadHistoryVector();
             if (history.empty()) {
                 makeLabel(m_mainLayer, "No registered inputs yet.",
-                    {24.f, height - 210.f}, .43f, ccc3(200, 200, 200), "chatFont.fnt");
+                    {24.f, height - 210.f}, .43f, ccc3(200, 200, 200), "Arial");
             } else {
                 const size_t count = std::min<size_t>(8, history.size());
                 for (size_t row = 0; row < count; ++row) {
                     const auto& item = history[history.size() - 1 - row];
                     makeLabel(m_mainLayer, item,
                         {24.f, height - 210.f - static_cast<float>(row) * 21.f},
-                        .42f, ccc3(235, 235, 235), "chatFont.fnt",
+                        .42f, ccc3(235, 235, 235), "Arial",
                         width - 48.f);
                 }
             }
@@ -946,17 +933,10 @@ class $modify(HiveInputMonitorPauseLayer, PauseLayer) {
         }
         if (menu->getChildByID("hive-input-monitor-editor-button"_spr)) return;
 
-        auto sprite = ButtonSprite::create(
-            "HUD", "goldFont.fnt", "GJ_button_02.png", .58f
-        );
-        if (!sprite) return;
-        auto item = CCMenuItemSpriteExtra::create(
-            sprite, this, menu_selector(HiveInputMonitorPauseLayer::openInputMonitorEditor)
-        );
-        if (!item) return;
-        item->setID("hive-input-monitor-editor-button"_spr);
-        menu->addChild(item);
-        menu->updateLayout();
+        auto item = hive::ui::button(menu, "HIVE HUD", {88.f, 32.f},
+            {menu->getContentSize().width * .5f, 20.f},
+            [this](geode::ui::Button*) { openInputMonitorEditor(nullptr); }, false, true);
+        if (item) item->setID("hive-input-monitor-editor-button"_spr);
     }
 
     void openInputMonitorEditor(CCObject*) {

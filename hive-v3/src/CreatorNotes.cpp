@@ -2,7 +2,7 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-#include <Geode/ui/Popup.hpp>
+#include "ModernUI.hpp"
 #include <Geode/ui/TextInput.hpp>
 
 #include <algorithm>
@@ -54,7 +54,7 @@ namespace {
         }
     }
 
-    CCLabelBMFont* addLabel(
+    CCLabelTTF* addLabel(
         CCNode* parent,
         std::string const& text,
         CCPoint position,
@@ -63,14 +63,14 @@ namespace {
         float maxWidth = 0.f
     ) {
         if (!parent || text.empty()) return nullptr;
-        auto label = CCLabelBMFont::create(text.c_str(), "chatFont.fnt");
+        auto label = CCLabelTTF::create(text.c_str(), "Arial", 24.f);
         if (!label) return nullptr;
         if (maxWidth > 0.f && label->getContentSize().width > 0.f) {
             scale = std::min(scale, maxWidth / label->getContentSize().width);
         }
         label->setAnchorPoint({0.f, .5f});
         label->setPosition(position);
-        label->setScale(scale);
+        label->setScale(maxWidth > 0.f && label->getContentSize().width > 0.f ? std::min(scale * 1.25f, maxWidth / label->getContentSize().width) : scale * 1.25f);
         label->setColor(color);
         parent->addChild(label);
         return label;
@@ -86,19 +86,12 @@ namespace {
         int tag = 0
     ) {
         if (!menu) return nullptr;
-        auto sprite = ButtonSprite::create(
-            title.c_str(), "goldFont.fnt", "GJ_button_02.png", scale
-        );
-        if (!sprite) return nullptr;
-        auto item = CCMenuItemSpriteExtra::create(sprite, target, callback);
-        if (!item) return nullptr;
-        item->setPosition(position);
-        item->setTag(tag);
-        menu->addChild(item);
+        auto item = hive::ui::menuButton(menu, title, {170.f, 30.f},
+            position, target, callback, tag, false);
         return item;
     }
 
-    class CreatorHistoryPopup final : public Popup {
+    class CreatorHistoryPopup final : public hive::ui::Window {
         int m_levelId = 0;
         std::string m_levelName;
 
@@ -117,11 +110,11 @@ namespace {
             const auto win = CCDirector::sharedDirector()->getWinSize();
             const float width = std::min(560.f, std::max(340.f, win.width * .86f));
             const float height = std::min(440.f, std::max(300.f, win.height * .84f));
-            if (!Popup::init(width, height)) return false;
+            if (!Window::init(width, height)) return false;
 
             m_levelId = levelId;
             m_levelName = std::move(levelName);
-            setTitle("CREATOR HISTORY", "goldFont.fnt", .76f, 16.f);
+            setTitle("CREATOR HISTORY");
             setKeypadEnabled(true);
 
             addLabel(m_mainLayer, m_levelName, {22.f, height - 52.f},
@@ -162,14 +155,14 @@ namespace {
         }
     };
 
-    class CreatorNotesPopup final : public Popup {
+    class CreatorNotesPopup final : public hive::ui::Window {
         int m_levelId = 0;
         std::string m_levelName;
         geode::TextInput* m_notesInput = nullptr;
         geode::TextInput* m_taskInput = nullptr;
         CCNode* m_tasksContainer = nullptr;
-        CCLabelBMFont* m_tasksPageLabel = nullptr;
-        CCLabelBMFont* m_feedbackLabel = nullptr;
+        CCLabelTTF* m_tasksPageLabel = nullptr;
+        CCLabelTTF* m_feedbackLabel = nullptr;
         int m_taskPage = 0;
 
         std::string notesKey() const {
@@ -328,11 +321,11 @@ namespace {
             const auto win = CCDirector::sharedDirector()->getWinSize();
             const float width = std::min(600.f, std::max(370.f, win.width * .88f));
             const float height = std::min(500.f, std::max(390.f, win.height * .88f));
-            if (!Popup::init(width, height)) return false;
+            if (!Window::init(width, height)) return false;
 
             m_levelId = levelId;
             m_levelName = std::move(levelName);
-            setTitle("CREATOR NOTES", "goldFont.fnt", .78f, 16.f);
+            setTitle("CREATOR NOTES");
             setKeypadEnabled(true);
 
             if (m_levelId == 0) {
@@ -346,10 +339,18 @@ namespace {
                 fmt::format("{}  |  LEVEL ID: {}", m_levelName, m_levelId),
                 {22.f, height - 48.f}, .43f, ccc3(255, 225, 120), width - 44.f);
 
+            hive::ui::panel(m_mainLayer, {width - 50.f, 116.f},
+                {width * .5f, height - 125.f}, hive::ui::colors::card);
             m_notesInput = geode::TextInput::createMultiline(
                 {width - 50.f, 116.f}, "Write notes for this level...", "chatFont.fnt"
             );
             if (m_notesInput) {
+                m_notesInput->hideBG();
+                m_notesInput->setTextColor(ccc4(235, 241, 250, 255));
+                m_notesInput->setPlaceholderColor(ccc4(139, 153, 176, 255));
+                m_notesInput->setCaretColor(ccc4(139, 111, 255, 255));
+                m_notesInput->setSelectionColor(ccc4(85, 105, 160, 255));
+                m_notesInput->setPadding({12.f, 8.f});
                 m_notesInput->setMaxCharCount(3000);
                 m_notesInput->setWrap(true);
                 if (auto mod = Mod::get()) {
@@ -370,8 +371,16 @@ namespace {
                 m_mainLayer->addChild(menu, 5);
             }
 
+            hive::ui::panel(m_mainLayer, {width - 160.f, 36.f},
+                {width * .39f, height - 249.f}, hive::ui::colors::card);
             m_taskInput = geode::TextInput::create(width - 160.f, "Add a task...", "chatFont.fnt");
             if (m_taskInput) {
+                m_taskInput->hideBG();
+                m_taskInput->setTextColor(ccc4(235, 241, 250, 255));
+                m_taskInput->setPlaceholderColor(ccc4(139, 153, 176, 255));
+                m_taskInput->setCaretColor(ccc4(139, 111, 255, 255));
+                m_taskInput->setSelectionColor(ccc4(85, 105, 160, 255));
+                m_taskInput->setPadding({12.f, 6.f});
                 m_taskInput->setMaxCharCount(90);
                 m_taskInput->setPosition({width * .39f, height - 249.f});
                 m_mainLayer->addChild(m_taskInput, 3);

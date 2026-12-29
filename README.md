@@ -1,28 +1,38 @@
-# Hive Utilities v3.1.0
+# Hive Utilities v3.2.0
 
-A Geometry Dash utility workspace targeting Geode SDK **6.2.0**.
+A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 6.2.0**.
 
-## Workspace
+## Visual system
 
-- Responsive popup with Dashboard, Gameplay, Creator, Social, Modules, Settings, Statistics and Feature Suite pages.
-- Native Geometry Dash button styling and a persistent navigation sidebar.
-- Local-first storage through Geode saved values.
+- Custom desktop-style workspace with a permanent sidebar and a responsive content area.
+- Dark graphite surfaces, violet accent (Obsidian) and cyan accent (Arctic).
+- System-font labels, custom panels and buttons drawn at runtime.
+- Animated window entrance, page transitions, card reveals and interactive button feedback.
+- No Geometry Dash button textures, popup frames, BMFont labels or game-themed sprites are used by the redesigned workspace and HUDs.
+- The main launcher is a custom Geode button attached to \`MenuLayer\`.
 
 ## Gameplay and creator tools
 
-- **Input Monitor Pro:** Classic and Platformer input state, P1/P2, press/release totals, rolling CPS, input history, personal records and an editable HUD.
+- **Input Monitor Pro:** Classic and Platformer input states, P1/P2, press/release totals, rolling CPS, input history, personal records and an editable HUD.
 - **FPS & Performance Monitor:** current FPS, rolling average, minimum FPS, frame time and instability warnings.
 - **Attempt Analyzer:** attempts, deaths, completions, best progress, average progress and recent outcome history.
 - **Session Goals:** jump-input goals with progress tracking.
 - **Creator Notes:** per-level notes, tasks, checkpoints and change history.
 - **Session HUD:** session uptime, attempt duration, best/recent progress, FPS, CPS and goal progress.
-- **Feature Suite:** 100 live insights across session, performance, input, attempts, creator, goals, HUD, workspace, history and diagnostics. The dashboard values are computed from live or locally saved data; unavailable metrics are labelled accordingly.
+- **Feature Suite:** 100 live insights across session, performance, input, attempts, creator, goals, HUD, workspace, history and diagnostics.
 - **Local Notifications, Themes, Profiles and session statistics.**
+
+## Dependencies
+
+- **Geode SDK / Loader 6.2.0** — build SDK and runtime platform.
+- **Node IDs (\`geode.node-ids >= v1.25.1\`)** — required by the pause-layer hook, which uses stable node IDs to attach the custom HUD editor entry without relying on child indices.
+
+All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. No additional UI framework or third-party runtime API mod is required.
 
 ## Audio safety
 
-Hive Utilities v3.1.0 does not install audio hooks or call the game's audio playback, pause, stop or volume APIs. The session overlay only reads gameplay statistics and draws UI labels.
+Hive Utilities does not install audio hooks or call the game's audio playback, pause, stop or volume APIs. Gameplay overlays read statistics and draw custom UI only.
 
 ## Build
 
-GitHub Actions builds the mod for Windows using Geode SDK **6.2.0**. CMake compiles `hive-v3/src/*.cpp`; legacy source folders are outside the v3 build boundary.
+GitHub Actions builds the mod for Windows using Geode SDK **6.2.0**. CMake compiles \`hive-v3/src/*.cpp\`; legacy source folders are outside the v3 build boundary.

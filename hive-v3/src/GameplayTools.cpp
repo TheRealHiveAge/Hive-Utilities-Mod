@@ -86,8 +86,8 @@ namespace {
     }
 
     class PerformanceMonitorHUD final : public CCLayer {
-        CCScale9Sprite* m_background = nullptr;
-        CCLabelBMFont* m_label = nullptr;
+        CCLayerColor* m_background = nullptr;
+        CCLabelTTF* m_label = nullptr;
         std::deque<float> m_frameSamples;
         float m_minFps = 10000.f;
         float m_updateAccumulator = 0.f;
@@ -110,9 +110,8 @@ namespace {
             setID("hive-v4-performance-monitor-hud"_spr);
             setContentSize(CCDirector::sharedDirector()->getWinSize());
 
-            m_background = CCScale9Sprite::create("GJ_square01.png");
+            m_background = CCLayerColor::create(ccc4(20, 27, 41, 235), 352.f, 30.f);
             if (m_background) {
-                m_background->setContentSize({352.f, 30.f});
                 m_background->setColor(ccc3(25, 29, 38));
                 m_background->setOpacity(205);
                 m_background->setAnchorPoint({.5f, .5f});
@@ -123,8 +122,8 @@ namespace {
                 addChild(m_background, 0);
             }
 
-            m_label = CCLabelBMFont::create(
-                "FPS -- | AVG -- | MIN -- | FRAME -- ms", "chatFont.fnt"
+            m_label = CCLabelTTF::create(
+                "FPS -- | AVG -- | MIN -- | FRAME -- ms", "Arial", 16.f
             );
             if (m_label) {
                 m_label->setAnchorPoint({.5f, .5f});
@@ -134,7 +133,7 @@ namespace {
                 });
                 const float maxWidth = std::max(100.f, getContentSize().width - 30.f);
                 const float textWidth = std::max(1.f, m_label->getContentSize().width);
-                m_label->setScale(std::min(.48f, maxWidth / textWidth));
+                m_label->setScale(std::min(1.f, maxWidth / textWidth));
                 m_label->setColor(ccc3(235, 242, 255));
                 addChild(m_label, 1);
             }

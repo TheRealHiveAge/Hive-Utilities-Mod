@@ -6,7 +6,7 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/ui/Popup.hpp>
+#include "ModernUI.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -107,8 +107,8 @@ namespace {
     }
 
     class FeatureSuiteHUD final : public CCLayer {
-        CCScale9Sprite* m_background = nullptr;
-        CCLabelBMFont* m_lines[4]{};
+        CCLayerColor* m_background = nullptr;
+        CCLabelTTF* m_lines[4]{};
         float m_refreshElapsed = 0.f;
 
     public:
@@ -128,9 +128,9 @@ namespace {
             setID("hive-v4-feature-suite-hud"_spr);
             setContentSize({270.f, 82.f});
 
-            m_background = CCScale9Sprite::create("GJ_square01.png");
+            m_background = CCLayerColor::create(ccc4(19, 25, 38, 242),
+                getContentSize().width, getContentSize().height);
             if (m_background) {
-                m_background->setContentSize(getContentSize());
                 m_background->setAnchorPoint({0.f, 0.f});
                 m_background->setPosition({0.f, 0.f});
                 m_background->setColor(ccc3(18, 23, 31));
@@ -139,11 +139,11 @@ namespace {
             }
 
             for (int i = 0; i < 4; ++i) {
-                m_lines[i] = CCLabelBMFont::create("--", "chatFont.fnt");
+                m_lines[i] = CCLabelTTF::create("--", "Arial", 24.f);
                 if (!m_lines[i]) continue;
                 m_lines[i]->setAnchorPoint({0.f, .5f});
                 m_lines[i]->setPosition({10.f, 66.f - static_cast<float>(i) * 18.f});
-                m_lines[i]->setScale(.48f);
+                m_lines[i]->setScale(.68f);
                 m_lines[i]->setColor(ccc3(240, 245, 255));
                 addChild(m_lines[i], 1);
             }
@@ -564,10 +564,10 @@ namespace {
         return list;
     }
 
-    class FeatureSuitePopup final : public Popup {
+    class FeatureSuitePopup final : public hive::ui::Window {
         int m_category = 0;
         CCNode* m_rows = nullptr;
-        CCLabelBMFont* m_pageLabel = nullptr;
+        CCLabelTTF* m_pageLabel = nullptr;
 
         void makeLabel(
             CCNode* parent,
@@ -579,11 +579,11 @@ namespace {
             bool rightAligned = false
         ) {
             if (!parent || value.empty()) return;
-            auto label = CCLabelBMFont::create(value.c_str(), "chatFont.fnt");
+            auto label = CCLabelTTF::create(value.c_str(), "Arial", 24.f);
             if (!label) return;
             label->setAnchorPoint({rightAligned ? 1.f : 0.f, .5f});
             label->setPosition(position);
-            label->setScale(scale);
+            label->setScale(maxWidth > 0.f && label->getContentSize().width > maxWidth ? scale * maxWidth / label->getContentSize().width : scale * 1.2f);
             label->setColor(color);
             if (maxWidth > 0.f && label->getContentSize().width > maxWidth) {
                 label->setScale(scale * maxWidth / label->getContentSize().width);
@@ -600,15 +600,8 @@ namespace {
             int tag = 0
         ) {
             if (!menu) return nullptr;
-            auto sprite = ButtonSprite::create(
-                title, "goldFont.fnt", "GJ_button_02.png", scale
-            );
-            if (!sprite) return nullptr;
-            auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
-            if (!item) return nullptr;
-            item->setPosition(position);
-            item->setTag(tag);
-            menu->addChild(item);
+            auto item = hive::ui::menuButton(menu, title, {128.f, 30.f},
+                position, this, callback, tag, false);
             return item;
         }
 
@@ -633,9 +626,9 @@ namespace {
                 const auto& item = data[start + row];
                 const float y = m_rows->getContentSize().height - 13.f
                     - static_cast<float>(row) * 25.f;
-                auto background = CCScale9Sprite::create("square02b_small.png");
+                auto background = CCLayerColor::create(ccc4(40, 50, 69, 90),
+                    width - 38.f, 22.f);
                 if (background) {
-                    background->setContentSize({width - 38.f, 22.f});
                     background->setPosition({(width - 34.f) * .5f, y});
                     background->setOpacity(row % 2 == 0 ? 45 : 20);
                     m_rows->addChild(background, 0);
@@ -720,9 +713,9 @@ namespace {
             const auto screen = CCDirector::sharedDirector()->getWinSize();
             const float width = std::clamp(screen.width * .90f, 560.f, 760.f);
             const float height = std::clamp(screen.height * .90f, 420.f, 560.f);
-            if (!Popup::init(width, height)) return false;
+            if (!Window::init(width, height)) return false;
 
-            setTitle("HIVE FEATURE SUITE", "goldFont.fnt", .78f, 17.f);
+            setTitle("HIVE FEATURE SUITE");
             setKeypadEnabled(true);
 
             auto categories = CCMenu::create();
@@ -744,7 +737,7 @@ namespace {
                 m_mainLayer->addChild(categories, 4);
             }
 
-            m_pageLabel = CCLabelBMFont::create("CATEGORY 1/10  |  100 INSIGHTS", "goldFont.fnt");
+            m_pageLabel = CCLabelTTF::create("CATEGORY 1/10  |  100 INSIGHTS", "Arial", 24.f);
             if (m_pageLabel) {
                 m_pageLabel->setPosition({width * .5f, height - 105.f});
                 m_pageLabel->setScale(.42f);
