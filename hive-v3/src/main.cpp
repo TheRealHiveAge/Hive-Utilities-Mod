@@ -547,4 +547,9 @@ $on_game(Loaded) {
         [](Keybind const&, bool down, bool repeat, double) {
             if (down && !repeat) hive::session::openGoalManager();
         });
+
+    listenForKeybindSettingPresses("open-rhythm-analyzer",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::input::openRhythmAnalyzer();
+        });
 }
