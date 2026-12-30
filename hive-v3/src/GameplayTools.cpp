@@ -17,6 +17,7 @@ namespace {
     constexpr char const* lastLevelIdKey = "hive-v4.attempts.last-level-id";
     constexpr char const* lastLevelNameKey = "hive-v4.attempts.last-level-name";
     constexpr char const* performanceEnabledKey = "hive-v4.performance.enabled";
+    std::deque<float> recentFrameTimesMs;
 
     std::string attemptKey(int levelId, char const* field) {
         return fmt::format("hive-v4.attempts.{}.{}", levelId, field);
@@ -81,6 +82,7 @@ namespace {
 
     void beginAttempt(int levelId) {
         if (levelId == 0) return;
+        recentFrameTimesMs.clear();
         const auto key = attemptKey(levelId, "attempts");
         saveInt(key, savedInt(key) + 1);
     }
@@ -148,6 +150,8 @@ namespace {
 
             const float fps = 1.f / dt;
             const float frameMs = dt * 1000.f;
+            recentFrameTimesMs.push_back(frameMs);
+            if (recentFrameTimesMs.size() > 240) recentFrameTimesMs.pop_front();
             m_minFps = std::min(m_minFps, fps);
             m_frameSamples.push_back(dt);
             if (m_frameSamples.size() > 180) m_frameSamples.pop_front();
@@ -252,6 +256,44 @@ namespace hive::attempts {
 }
 
 namespace hive::performance {
+    FrameStats frameStats() {
+        FrameStats result;
+        result.recentFrameTimesMs.assign(
+            recentFrameTimesMs.begin(), recentFrameTimesMs.end()
+        );
+        result.samples = static_cast<int>(result.recentFrameTimesMs.size());
+        if (result.recentFrameTimesMs.empty()) return result;
+
+        auto sorted = result.recentFrameTimesMs;
+        std::sort(sorted.begin(), sorted.end());
+        float total = 0.f;
+        for (float value : sorted) total += value;
+        result.averageMs = total / static_cast<float>(sorted.size());
+        result.minimumMs = sorted.front();
+        result.maximumMs = sorted.back();
+
+        const auto percentile = [&sorted](float percent) {
+            const size_t index = std::min(
+                sorted.size() - 1,
+                static_cast<size_t>(std::ceil(percent * static_cast<float>(sorted.size())) - 1.f)
+            );
+            return sorted[index];
+        };
+        const size_t middle = sorted.size() / 2;
+        result.medianMs = sorted.size() % 2
+            ? sorted[middle]
+            : (sorted[middle - 1] + sorted[middle]) * .5f;
+        result.p95Ms = percentile(.95f);
+        result.p99Ms = percentile(.99f);
+        result.averageFps = result.averageMs > 0.f ? 1000.f / result.averageMs : 0.f;
+
+        for (float value : result.recentFrameTimesMs) {
+            if (value >= 33.3f) ++result.spikes;
+            if (value >= 50.f) ++result.severeSpikes;
+        }
+        return result;
+    }
+
     bool isEnabled() {
         return performanceEnabledInternal();
     }

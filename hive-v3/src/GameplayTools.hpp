@@ -20,6 +20,21 @@ namespace hive::attempts {
 }
 
 namespace hive::performance {
+    struct FrameStats {
+        int samples = 0;
+        int spikes = 0;
+        int severeSpikes = 0;
+        float averageFps = 0.f;
+        float averageMs = 0.f;
+        float medianMs = 0.f;
+        float minimumMs = 0.f;
+        float maximumMs = 0.f;
+        float p95Ms = 0.f;
+        float p99Ms = 0.f;
+        std::vector<float> recentFrameTimesMs;
+    };
+    FrameStats frameStats();
+    void openFrameAnalyzer();
     bool isEnabled();
     void setEnabled(bool enabled);
 }

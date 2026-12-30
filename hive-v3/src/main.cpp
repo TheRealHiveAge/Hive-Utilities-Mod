@@ -255,8 +255,10 @@ class HiveWorkspace final : public hive::ui::Window {
             "DEATHS", hasLevel ? fmt::format("{}", stats.deaths) : "--",
             "recorded failed runs");
 
-        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .5f, 158.f},
-            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, true, 220.f);
+        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .27f, 158.f},
+            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 182.f);
+        pageButton("FRAME TIME ANALYZER", {m_contentWidth * .72f, 158.f},
+            [](geode::Button*) { hive::performance::openFrameAnalyzer(); }, true, 182.f);
         pageButton("INPUT RHYTHM ANALYZER", {m_contentWidth * .27f, 116.f},
             [](geode::Button*) { hive::input::openRhythmAnalyzer(); }, false, 182.f);
         pageButton("INPUT HOLD ANALYZER", {m_contentWidth * .72f, 116.f},
@@ -560,5 +562,10 @@ $on_game(Loaded) {
     listenForKeybindSettingPresses("open-hold-analyzer",
         [](Keybind const&, bool down, bool repeat, double) {
             if (down && !repeat) hive::input::openHoldAnalyzer();
+        });
+
+    listenForKeybindSettingPresses("open-frame-analyzer",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::performance::openFrameAnalyzer();
         });
 }

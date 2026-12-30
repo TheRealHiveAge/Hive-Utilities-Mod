@@ -6,9 +6,9 @@
   },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.7.0",
+  "version": "v3.8.0",
   "developer": "HiveDot",
-  "description": "A custom utility workspace with input rhythm and hold analysis, configurable shortcuts, session goals, progress bookmarks, attempt reports and creator workflows.",
+  "description": "A custom utility workspace with frame-time analytics, input rhythm and hold analysis, configurable shortcuts, session goals, progress bookmarks, attempt reports and creator workflows.",
   "tags": [
     "utility",
     "interface",
@@ -106,6 +106,13 @@
       "name": "Open Input Hold Analyzer",
       "description": "Analyze press-to-release durations, median hold time and variation.",
       "default": "Ctrl+Shift+T",
+      "category": "gameplay"
+    },
+    "open-frame-analyzer": {
+      "type": "keybind",
+      "name": "Open Frame Time Analyzer",
+      "description": "Analyze frame-time percentiles, worst frames and stutter counts.",
+      "default": "Ctrl+Shift+V",
       "category": "gameplay"
     }
   }

@@ -1,4 +1,4 @@
-# Hive Utilities v3.7.0
+# Hive Utilities v3.8.0
 
 A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 6.2.0**.
 
@@ -18,6 +18,7 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 - **Input Hold Analyzer:** press-to-release durations with average, median, shortest/longest, standard deviation and a chart of recent hold lengths.
 - **Geode-native typography:** Creator Notes use the Geode Loader's own bitmap font, with no Geometry Dash font asset.
 - **FPS & Performance Monitor:** current FPS, rolling average, minimum FPS, frame time and instability warnings.
+- **Frame Time Analyzer:** mean/median frame time, P95/P99 percentiles, worst frame, counts above 33.3/50 ms and a chart of the latest 60 frames.
 - **Attempt Analyzer:** attempts, deaths, completions, best progress, average progress and recent outcome history.
 - **Session Goal Center:** editable jump-input targets, progress bar, quick presets and milestone-alert control.
 - **Progress Bookmarks:** save up to 30 progress points per level and inspect the latest 12 in a visual history window.
@@ -34,7 +35,7 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 - **Geode SDK / Loader 6.2.0** — build SDK and runtime platform.
 - **Node IDs (\`geode.node-ids >= v1.25.1\`)** — required by the pause-layer hook, which uses stable node IDs to attach the custom HUD editor entry without relying on child indices.
 
-All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. Hotkeys use Geode's built-in keybind settings and event API, so no separate keybind dependency is required. Input hold timings are measured locally from existing press/release events; samples are not uploaded. CSV reports use Geode's cross-platform file API and stay inside the mod-specific save folder.
+All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. Hotkeys use Geode's built-in keybind settings and event API, so no separate keybind dependency is required. Input hold timings are measured locally from existing press/release events; frame-time samples are kept in memory (latest 240) while the Performance HUD is active. No gameplay samples are uploaded. CSV reports use Geode's cross-platform file API and stay inside the mod-specific save folder.
 
 ## Audio safety
 
