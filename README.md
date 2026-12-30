@@ -1,10 +1,10 @@
-# Hive Utilities v3.10.0
+# Hive Utilities v3.11.0
 
 A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 6.2.0**.
 
 ## Visual system
 
-- Custom desktop-style workspace with a permanent sidebar and a responsive content area.
+- Custom desktop-style workspace with a permanent sidebar and a responsive content area. Screen-space anchoring and panel child coordinates are normalized to prevent off-screen offsets and background drift.
 - Dark graphite surfaces, violet accent (Obsidian) and cyan accent (Arctic).
 - System-font labels, custom panels and buttons drawn at runtime.
 - Animated window entrance, page transitions, card reveals and interactive button feedback.

@@ -83,14 +83,15 @@ namespace hive::ui {
         node->setPosition(center);
         auto bg = CCLayerColor::create(color, size.width, size.height);
         if (bg) {
-            bg->setAnchorPoint({.5f, .5f});
+            // Panel children use a bottom-left origin. Fill the parent from (0, 0).
+            bg->setAnchorPoint({0.f, 0.f});
             bg->setPosition({0.f, 0.f});
             node->addChild(bg);
         }
         auto topLine = CCLayerColor::create(ccc4(255, 255, 255, 12), size.width, 1.f);
         if (topLine) {
-            topLine->setAnchorPoint({.5f, .5f});
-            topLine->setPosition({0.f, size.height * .5f - 1.f});
+            topLine->setAnchorPoint({0.f, 0.f});
+            topLine->setPosition({0.f, size.height - 1.f});
             node->addChild(topLine, 1);
         }
         parent->addChild(node);
@@ -197,9 +198,14 @@ namespace hive::ui {
         bool init(float width, float height) {
             if (!CCLayer::init()) return false;
             const auto screen = CCDirector::sharedDirector()->getWinSize();
-            m_windowWidth = std::min(width, screen.width - 28.f);
-            m_windowHeight = std::min(height, screen.height - 28.f);
+            m_windowWidth = std::clamp(width, 1.f, std::max(1.f, screen.width - 28.f));
+            m_windowHeight = std::clamp(height, 1.f, std::max(1.f, screen.height - 28.f));
+
+            // This overlay is screen-sized and all child positions are screen-local.
+            // CCLayer's default transform must not shift the popup by half the viewport.
             setContentSize(screen);
+            setAnchorPoint({0.f, 0.f});
+            setPosition({0.f, 0.f});
 
             auto dimmer = CCLayerColor::create(
                 colors::backdrop, screen.width, screen.height

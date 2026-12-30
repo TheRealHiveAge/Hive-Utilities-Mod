@@ -6,9 +6,9 @@
   },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.10.0",
+  "version": "v3.11.0",
   "developer": "HiveDot",
-  "description": "A local-first utility workspace with unified session export, input and performance analytics, configurable shortcuts, session goals, progress bookmarks and creator workflows.",
+  "description": "A polished, responsive utility workspace with corrected screen-space layout, aligned panels, input and performance analytics, session goals, bookmarks and creator tools.",
   "tags": [
     "utility",
     "interface",

@@ -469,16 +469,18 @@ public:
 
     bool initWorkspace() {
         const auto screen = CCDirector::sharedDirector()->getWinSize();
-        const float width = std::min(1120.f, screen.width * .94f);
-        const float height = std::min(700.f, screen.height * .92f);
+        const float safeWidth = std::max(320.f, screen.width - 32.f);
+        const float safeHeight = std::max(260.f, screen.height - 32.f);
+        const float width = std::min(1120.f, safeWidth * .96f);
+        const float height = std::min(680.f, safeHeight * .96f);
         if (!Window::init(width, height)) return false;
 
         m_popupWidth = width;
         m_popupHeight = height;
-        m_sidebarWidth = std::clamp(width * .19f, 174.f, 212.f);
-        m_contentX = m_sidebarWidth + 18.f;
-        m_contentWidth = width - m_contentX - 12.f;
-        m_contentHeight = height - 66.f;
+        m_sidebarWidth = std::clamp(width * .205f, 164.f, 218.f);
+        m_contentX = m_sidebarWidth + 28.f;
+        m_contentWidth = std::max(180.f, width - m_contentX - 24.f);
+        m_contentHeight = std::max(160.f, height - 66.f);
         setTitle("HIVE UTILITIES");
         buildSidebar();
         changePage(0);
