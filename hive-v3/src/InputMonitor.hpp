@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,14 @@ namespace hive::input {
     };
     HoldStats holdStats();
     void openHoldAnalyzer();
+    struct InputBreakdownStats {
+        std::array<std::array<int, 3>, 2> pressCounts{};
+        std::array<std::array<int, 3>, 2> releaseCounts{};
+        int totalPresses = 0;
+        int totalReleases = 0;
+    };
+    InputBreakdownStats breakdownStats();
+    void openBreakdownAnalyzer();
     void openRhythmAnalyzer();
     bool isEnabled();
     void setEnabled(bool enabled);

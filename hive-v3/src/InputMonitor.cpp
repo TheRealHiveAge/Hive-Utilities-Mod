@@ -44,6 +44,8 @@ namespace {
     int totalReleases = 0;
     bool platformerMode = false;
     std::array<std::array<bool, InputCount>, 2> pressedInputs{};
+    std::array<std::array<int, InputCount>, 2> actionPressCounts{};
+    std::array<std::array<int, InputCount>, 2> actionReleaseCounts{};
     std::deque<std::chrono::steady_clock::time_point> recentPresses;
     std::array<std::deque<std::chrono::steady_clock::time_point>, 2> recentPlayerPresses;
     std::deque<std::string> recentInputHistory;
@@ -63,6 +65,8 @@ namespace {
         totalReleases = 0;
         platformerMode = platformer;
         pressedInputs = {};
+        actionPressCounts = {};
+        actionReleaseCounts = {};
         recentPresses.clear();
         recentPlayerPresses = {};
         lastAnyPress = {};
@@ -141,6 +145,7 @@ namespace {
         pressedInputs[player][input] = down;
 
         if (down) {
+            ++actionPressCounts[player][input];
             ++totalPresses;
             const auto now = std::chrono::steady_clock::now();
             inputDownAt[player][input] = now;
@@ -177,6 +182,7 @@ namespace {
                 }
             }
         } else {
+            ++actionReleaseCounts[player][input];
             ++totalReleases;
             const auto started = inputDownAt[player][input];
             if (started.time_since_epoch().count() != 0) {
@@ -883,6 +889,19 @@ HoldStats holdStats() {
     return result;
 }
 
+InputBreakdownStats breakdownStats() {
+    InputBreakdownStats result;
+    result.pressCounts = actionPressCounts;
+    result.releaseCounts = actionReleaseCounts;
+    for (size_t player = 0; player < 2; ++player) {
+        for (size_t input = 0; input < InputCount; ++input) {
+            result.totalPresses += actionPressCounts[player][input];
+            result.totalReleases += actionReleaseCounts[player][input];
+        }
+    }
+    return result;
+}
+
 std::vector<std::string> inputHistory() {
     return loadHistoryVector();
 }
@@ -909,6 +928,8 @@ void resetLifetimeStats() {
     inputDownAt = {};
     recentHoldDurations.clear();
     pressedInputs = {};
+    actionPressCounts = {};
+    actionReleaseCounts = {};
 }
 
 int hudCorner() {

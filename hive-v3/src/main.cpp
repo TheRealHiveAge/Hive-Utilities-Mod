@@ -276,8 +276,8 @@ class HiveWorkspace final : public hive::ui::Window {
             [this](geode::Button*) { togglePerformance(); }, false, 182.f);
         pageButton("INPUT HISTORY", {m_contentWidth * .27f, 32.f},
             [](geode::Button*) { hive::input::openHistory(); }, false, 182.f);
-        pageButton("CUSTOMIZE INPUT HUD", {m_contentWidth * .72f, 32.f},
-            [](geode::Button*) { hive::input::openEditor(); }, false, 182.f);
+        pageButton("INPUT BREAKDOWN", {m_contentWidth * .72f, 32.f},
+            [](geode::Button*) { hive::input::openBreakdownAnalyzer(); }, true, 182.f);
     }
 
     void buildCreator() {
@@ -567,5 +567,10 @@ $on_game(Loaded) {
     listenForKeybindSettingPresses("open-frame-analyzer",
         [](Keybind const&, bool down, bool repeat, double) {
             if (down && !repeat) hive::performance::openFrameAnalyzer();
+        });
+
+    listenForKeybindSettingPresses("open-input-breakdown",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::input::openBreakdownAnalyzer();
         });
 }
