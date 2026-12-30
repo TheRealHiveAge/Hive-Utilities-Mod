@@ -1,0 +1,22 @@
+name: Compilar mods
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: Win64, nome: windows }
+          - { os: ubuntu-latest, target: Android64, nome: android64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: v6.1.0
+          target: ${{ matrix.target }}
+          build-config: RelWithDebInfo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hive-${{ matrix.nome }}
+          path: "**/*.geode"

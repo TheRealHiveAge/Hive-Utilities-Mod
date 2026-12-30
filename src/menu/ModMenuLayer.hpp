@@ -3,8 +3,6 @@
 #include <Geode/cocos/layers_scenes_transitions_nodes/CCLayer.h>
 #include <Geode/binding/FLAlertLayerProtocol.hpp>
 
-#include <vector>
-
 namespace hive::menu {
 
 class ModMenuLayer final : public cocos2d::CCLayer, public FLAlertLayerProtocol {
@@ -23,14 +21,11 @@ protected:
 
 private:
     void showMainMenu();
-    void updateOptions();
     void clearPanel();
 
-    cocos2d::CCLayerColor* m_panel = nullptr;
-    cocos2d::CCSize m_panelSize{};
-    bool m_showContributions = false;
+    cocos2d::CCNode* m_panel = nullptr;
+    int m_tab = 0;
     bool m_restoreBackupPending = false;
-    std::vector<cocos2d::CCNode*> m_optionNodes;
 };
 
 }

@@ -97,6 +97,7 @@ inline cocos2d::CCLayerColor* createPanel(
     background->setAnchorPoint({.5f, .5f});
     background->setPosition({size.width * .5f, size.height * .5f});
     panel->addChild(background, -1);
+    panel->ignoreAnchorPointForPosition(false);
     panel->setAnchorPoint({.5f, .5f});
     panel->setPosition(centeredPosition(parent, position));
     parent->addChild(panel);

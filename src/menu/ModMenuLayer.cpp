@@ -11,9 +11,12 @@
 #include <Geode/Geode.hpp>
 #include <Geode/cocos/touch_dispatcher/CCTouchDispatcher.h>
 #include <Geode/utils/file.hpp>
+#include <Geode/utils/cocos.hpp>
+#include <Geode/ui/NineSlice.hpp>
 #include <Geode/ui/PopupManager.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -79,6 +82,49 @@ void showNotice(std::string const& title, std::string const& message) {
     }
 }
 
+constexpr float kWidth = 440.f;
+constexpr float kHeight = 270.f;
+constexpr float kSidebar = 132.f;
+
+// Retangulo arredondado; position e o centro.
+CCNode* roundedBox(CCNode* parent, CCSize size, CCPoint position, ccColor3B color, GLubyte opacity) {
+    auto box = NineSlice::create("square02b_001.png");
+    box->setContentSize(size * 2.f);
+    box->setScale(.5f);
+    box->setAnchorPoint({.5f, .5f});
+    box->setColor(color);
+    box->setOpacity(opacity);
+    box->setPosition(position);
+    parent->addChild(box);
+    return box;
+}
+
+void addText(CCNode* parent, std::string_view text, CCPoint position, float size, float maxWidth, bool centered = false, GLubyte opacity = 255) {
+    auto label = CCLabelTTF::create(std::string(text).c_str(), "Arial", size * 2.f);
+    auto width = label->getContentSize().width;
+    label->setScale(width * .5f > maxWidth ? maxWidth / width : .5f);
+    label->setAnchorPoint({centered ? .5f : 0.f, .5f});
+    label->setOpacity(opacity);
+    label->setPosition(position);
+    parent->addChild(label);
+}
+
+void addButton(CCNode* parent, CCNode* face, CCPoint position, std::function<void()> callback) {
+    auto item = CCMenuItemExt::createSpriteExtra(face, [callback = std::move(callback)](auto) { callback(); });
+    item->m_scaleMultiplier = 1.04f;
+    item->setPosition(position);
+    auto menu = CCMenu::create();
+    menu->setPosition({0.f, 0.f});
+    menu->addChild(item);
+    parent->addChild(menu);
+}
+
+CCNode* face(CCSize size) {
+    auto node = CCNode::create();
+    node->setContentSize(size);
+    return node;
+}
+
 void showDiagnostics() {
     auto mod = Mod::get();
     auto api = Loader::get()->getLoadedMod("hivedot.hive-api");
@@ -102,31 +148,17 @@ void showDiagnostics() {
 }
 
 bool ModMenuLayer::init() {
-    if (!CCLayer::init()) {
-        return false;
-    }
+    if (!CCLayer::init()) return false;
 
     auto viewSize = CCDirector::sharedDirector()->getWinSize();
     this->setContentSize(viewSize);
-    this->setAnchorPoint({0.f, 0.f});
-    this->setPosition({0.f, 0.f});
     this->setTouchEnabled(true);
     this->setTouchMode(kCCTouchesOneByOne);
     this->setTouchPriority(0);
     this->setKeypadEnabled(true);
     this->setID("local.geode-mods-workspace/hive-menu");
+    this->addChild(CCLayerColor::create({0, 0, 0, 110}, viewSize.width, viewSize.height));
 
-    auto dimmer = CCLayerColor::create({0, 0, 0, 150}, viewSize.width, viewSize.height);
-    if (dimmer) {
-        dimmer->setAnchorPoint({0.f, 0.f});
-        dimmer->setPosition({0.f, 0.f});
-        this->addChild(dimmer);
-    }
-
-    m_panelSize = cocos2d::CCSize{
-        std::min(450.f, std::max(1.f, viewSize.width - 36.f)),
-        std::min(420.f, std::max(1.f, viewSize.height - 36.f)),
-    };
     this->showMainMenu();
     return m_panel != nullptr;
 }
@@ -171,7 +203,6 @@ void ModMenuLayer::FLAlert_Clicked(FLAlertLayer*, bool btn2) {
 }
 
 void ModMenuLayer::clearPanel() {
-    m_optionNodes.clear();
     if (m_panel) {
         m_panel->removeFromParentAndCleanup(true);
         m_panel = nullptr;
@@ -180,276 +211,128 @@ void ModMenuLayer::clearPanel() {
 
 void ModMenuLayer::showMainMenu() {
     this->clearPanel();
-    if (m_panelSize.width < 1.f || m_panelSize.height < 1.f) {
-        auto viewSize = CCDirector::sharedDirector()->getWinSize();
-        m_panelSize = cocos2d::CCSize{
-            std::min(450.f, std::max(1.f, viewSize.width - 36.f)),
-            std::min(420.f, std::max(1.f, viewSize.height - 36.f)),
-        };
-    }
-
-    m_panel = hive::api::createPanel(this, m_panelSize, {0.f, 0.f});
-    if (!m_panel) {
-        return;
-    }
-
+    auto viewSize = CCDirector::sharedDirector()->getWinSize();
     auto language = hive::i18n::currentLanguage();
-    auto panelWidth = m_panelSize.width;
-    auto panelHeight = m_panelSize.height;
-    if (auto title = hive::api::createGameLabel(
-        m_panel,
-        "Hive's Utilities",
-        {0.f, panelHeight * .39f},
-        .88f,
-        hive::api::MenuPalette::text,
-        false,
-        panelWidth - 36.f,
-        "goldFont.fnt"
-    )) {
-        m_optionNodes.push_back(title);
-    }
-    if (auto subtitle = hive::api::createGameLabel(
-        m_panel,
-        hive::i18n::text(hive::i18n::Text::MenuSubtitle, language),
-        {0.f, panelHeight * .30f},
-        .52f,
-        hive::api::MenuPalette::muted,
-        true,
-        panelWidth - 32.f
-    )) {
-        m_optionNodes.push_back(subtitle);
+    auto tr = [language](hive::i18n::Text key) { return std::string(hive::i18n::text(key, language)); };
+    auto pick = [language](char const* en, char const* pt, char const* es) {
+        return std::string(language == hive::i18n::Language::Portuguese ? pt
+            : language == hive::i18n::Language::Spanish ? es : en);
+    };
+
+    m_panel = CCNode::create();
+    m_panel->setContentSize({kWidth, kHeight});
+    m_panel->setAnchorPoint({.5f, .5f});
+    m_panel->setPosition(viewSize / 2.f);
+    m_panel->setScale(std::min({1.f, (viewSize.width - 20.f) / kWidth, (viewSize.height - 20.f) / kHeight}));
+    this->addChild(m_panel);
+
+    roundedBox(m_panel, {kWidth, kHeight}, {kWidth / 2.f, kHeight / 2.f}, {18, 18, 24}, 230);
+    roundedBox(m_panel, {kSidebar, kHeight}, {kSidebar / 2.f, kHeight / 2.f}, {255, 255, 255}, 12);
+    addText(m_panel, "Hive", {18.f, kHeight - 28.f}, 22.f, kSidebar - 30.f);
+
+    std::array<std::string, 5> tabs{
+        pick("Icons", "Icones", "Iconos"),
+        pick("Levels", "Niveis", "Niveles"),
+        std::string("Backup"),
+        pick("Settings", "Ajustes", "Ajustes"),
+        tr(hive::i18n::Text::Contributions),
+    };
+    // Recria o menu no proximo frame, para nao apagar o botao durante o toque.
+    auto refresh = [this] {
+        queueInMainThread([self = Ref(this)] {
+            if (self->getParent()) self->showMainMenu();
+        });
+    };
+    for (int i = 0; i < static_cast<int>(tabs.size()); ++i) {
+        CCSize size{kSidebar - 16.f, 28.f};
+        auto node = face(size);
+        if (i == m_tab) roundedBox(node, size, size / 2.f, {255, 255, 255}, 40);
+        addText(node, tabs[i], {12.f, size.height / 2.f}, 13.f, size.width - 20.f, false, i == m_tab ? 255 : 170);
+        addButton(m_panel, node, {kSidebar / 2.f, kHeight - 66.f - i * 33.f}, [this, i, refresh] {
+            m_tab = i;
+            refresh();
+        });
     }
 
+    auto left = kSidebar + 18.f;
+    auto width = kWidth - kSidebar - 36.f;
+    addText(m_panel, tabs[m_tab], {left, kHeight - 28.f}, 18.f, width - 30.f);
+    roundedBox(m_panel, {width, 2.f}, {left + width / 2.f, kHeight - 50.f}, {255, 255, 255}, 30);
 
-    auto close = hive::api::createNavigationButton(
-        m_panel,
-        "×",
-        {panelWidth * .5f - 28.f, panelHeight * .5f - 26.f},
-        {38.f, 38.f},
-        false,
-        [this] { this->close(); }
-    );
-    if (close) {
-        m_optionNodes.push_back(close);
-    }
-    this->updateOptions();
-}
+    CCSize closeSize{24.f, 24.f};
+    auto closeNode = face(closeSize);
+    addText(closeNode, "X", closeSize / 2.f, 14.f, 20.f, true, 180);
+    addButton(m_panel, closeNode, {kWidth - 22.f, kHeight - 26.f}, [this] {
+        queueInMainThread([self = Ref(this)] { self->close(); });
+    });
 
-void ModMenuLayer::updateOptions() {
-    if (!m_panel) {
-        return;
+    auto y = kHeight - 78.f;
+    auto row = [&](std::string const& title, std::string const& detail, std::function<void()> callback) {
+        CCSize size{width, 40.f};
+        auto node = face(size);
+        roundedBox(node, size, size / 2.f, {255, 255, 255}, 24);
+        addText(node, title, {12.f, 27.f}, 12.f, width - 24.f);
+        addText(node, detail, {12.f, 12.f}, 9.f, width - 24.f, false, 150);
+        addButton(m_panel, node, {left + width / 2.f, y}, std::move(callback));
+        y -= 48.f;
+    };
+    using T = hive::i18n::Text;
+
+    if (m_tab == 0) {
+        row(tr(T::OptionIndividualTitle), tr(T::OptionIndividualDescription), [] {
+            if (auto popup = hive::icons::SingleIconCustomizer::create()) PopupManager::get().manage(popup).showInstant();
+        });
+        row(tr(T::OptionLoadoutsTitle), tr(T::OptionLoadoutsDescription), [] {
+            if (auto popup = hive::presets::IconLoadoutManager::create()) PopupManager::get().manage(popup).showInstant();
+        });
     }
-    auto language = hive::i18n::currentLanguage();
-    if (m_showContributions) {
-        auto listWidth = m_panelSize.width - 36.f;
-        if (auto heading = hive::api::createGameLabel(
-            m_panel,
-            hive::i18n::text(hive::i18n::Text::Contributions, language),
-            {0.f, 0.f},
-            .76f,
-            hive::api::MenuPalette::accentText,
-            false,
-            listWidth,
-            "goldFont.fnt"
-        )) {
-            m_optionNodes.push_back(heading);
-        }
-        auto contributorPanel = hive::api::createPanel(
-            m_panel,
-            {listWidth, std::min(78.f, m_panelSize.height * .25f)},
-            {0.f, -m_panelSize.height * .13f}
-        );
-        if (contributorPanel) {
-            m_optionNodes.push_back(contributorPanel);
-        }
-        if (auto contributor = hive::api::createGameLabel(
-            m_panel,
-            "wChoc",
-            {0.f, -m_panelSize.height * .08f},
-            .78f,
-            hive::api::MenuPalette::text
-        )) {
-            contributor->setSkewX(-12.f);
-            m_optionNodes.push_back(contributor);
-        }
-        if (auto role = hive::api::createGameLabel(
-            m_panel,
-            hive::i18n::text(hive::i18n::Text::ContributorRole, language),
-            {0.f, -m_panelSize.height * .17f},
-            .5f,
-            hive::api::MenuPalette::muted
-        )) {
-            m_optionNodes.push_back(role);
-        }
-        auto back = hive::api::createNavigationButton(
-            m_panel,
-            hive::i18n::text(hive::i18n::Text::Back, language),
-            {0.f, -m_panelSize.height * .36f},
-            {std::min(listWidth, 240.f), 46.f},
-            false,
-            [this] {
-                m_showContributions = false;
-                this->updateOptions();
+    else if (m_tab == 1) {
+        row(tr(T::DeleteLevels), tr(T::DeleteLocalOnly), [] {
+            if (auto popup = hive::levels::LevelNameDeletionPopup::create()) PopupManager::get().manage(popup).showInstant();
+        });
+    }
+    else if (m_tab == 2) {
+        row(tr(T::BackupExport), tr(T::BackupExportDescription), [] {
+            showNotice("Backup", exportBackup()
+                ? fmt::format("Backup: {}", backupPath().string())
+                : std::string("Could not write the backup file."));
+        });
+        row(tr(T::BackupRestore), tr(T::BackupRestoreDescription), [this] {
+            auto language = hive::i18n::currentLanguage();
+            auto text = [language](hive::i18n::Text key) { return std::string(hive::i18n::text(key, language)); };
+            auto alert = FLAlertLayer::create(
+                this,
+                text(T::BackupConfirm).c_str(),
+                fmt::format(fmt::runtime(text(T::BackupConfirmMessage)), backupPath().string()),
+                text(T::Cancel).c_str(),
+                text(T::BackupRestore).c_str()
+            );
+            if (alert) {
+                m_restoreBackupPending = true;
+                alert->show();
+            }
+        });
+    }
+    else if (m_tab == 3) {
+        row(
+            fmt::format("{}: {}", hive::i18n::text(T::LanguageHeader, language), hive::i18n::languageName(language, language)),
+            tr(T::LanguageDescription),
+            [language, refresh] {
+                auto next = language == hive::i18n::Language::English ? hive::i18n::Language::Portuguese
+                    : language == hive::i18n::Language::Portuguese ? hive::i18n::Language::Spanish
+                    : hive::i18n::Language::English;
+                Mod::get()->setSettingValue<std::string>("language", std::string(hive::i18n::settingValue(next)));
+                refresh();
             }
         );
-        if (back) {
-            m_optionNodes.push_back(back);
-        }
-        return;
+        row(tr(T::NotificationTestTitle), tr(T::NotificationTestDetail), [] {
+            hive::notifications::NotificationToast::showTestNotification();
+        });
+        row(tr(T::Diagnostics), tr(T::DiagnosticsDescription), [] { showDiagnostics(); });
     }
-
-    struct MenuAction {
-        std::string label;
-        std::string description;
-        std::function<void()> callback;
-        bool enabled;
-    };
-    std::vector<MenuAction> actions{
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::OptionIndividualTitle, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::OptionIndividualDescription, language)),
-            [] {
-                if (auto customizer = hive::icons::SingleIconCustomizer::create()) {
-                    PopupManager::get().manage(customizer).showInstant();
-                }
-            },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::OptionLoadoutsTitle, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::OptionLoadoutsDescription, language)),
-            [] {
-                if (auto manager = hive::presets::IconLoadoutManager::create()) {
-                    PopupManager::get().manage(manager).showInstant();
-                }
-            },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::DeleteLevels, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::DeleteLocalOnly, language)),
-            [] {
-                if (auto popup = hive::levels::LevelNameDeletionPopup::create()) {
-                    PopupManager::get().manage(popup).showInstant();
-                }
-            },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::NotificationTestTitle, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::NotificationTestDetail, language)),
-            [] { hive::notifications::NotificationToast::showTestNotification(); },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::BackupExport, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::BackupExportDescription, language)),
-            [] {
-                auto path = backupPath();
-                auto language = hive::i18n::currentLanguage();
-                showNotice(
-                    std::string(hive::i18n::text(hive::i18n::Text::BackupExport, language)),
-                    exportBackup()
-                        ? fmt::format("Backup saved to:\n{}", path.string())
-                        : "Could not write the backup file."
-                );
-            },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::BackupRestore, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::BackupRestoreDescription, language)),
-            [this] {
-                m_restoreBackupPending = true;
-                auto language = hive::i18n::currentLanguage();
-                auto alert = FLAlertLayer::create(
-                    this,
-                    std::string(hive::i18n::text(hive::i18n::Text::BackupConfirm, language)).c_str(),
-                    fmt::format(
-                        fmt::runtime(std::string(
-                            hive::i18n::text(hive::i18n::Text::BackupConfirmMessage, language)
-                        )),
-                        backupPath().string()
-                    ),
-                    std::string(hive::i18n::text(hive::i18n::Text::Cancel, language)).c_str(),
-                    std::string(hive::i18n::text(hive::i18n::Text::BackupRestore, language)).c_str()
-                );
-                if (alert) {
-                    alert->show();
-                } else {
-                    m_restoreBackupPending = false;
-                }
-            },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::Diagnostics, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::DiagnosticsDescription, language)),
-            [] { showDiagnostics(); },
-            true,
-        },
-        {
-            fmt::format(
-                "{}: {}",
-                hive::i18n::text(hive::i18n::Text::LanguageHeader, language),
-                hive::i18n::languageName(language, language)
-            ),
-            std::string(hive::i18n::text(hive::i18n::Text::LanguageDescription, language)),
-            [this, language] {
-                auto nextLanguage = language == hive::i18n::Language::English
-                    ? hive::i18n::Language::Portuguese
-                    : language == hive::i18n::Language::Portuguese
-                        ? hive::i18n::Language::Spanish
-                        : hive::i18n::Language::English;
-                Mod::get()->setSettingValue<std::string>(
-                    "language", std::string(hive::i18n::settingValue(nextLanguage))
-                );
-                this->updateOptions();
-            },
-            true,
-        },
-        {
-            std::string(hive::i18n::text(hive::i18n::Text::Contributions, language)),
-            std::string(hive::i18n::text(hive::i18n::Text::ContributionsDescription, language)),
-            [this] {
-                m_showContributions = true;
-                this->updateOptions();
-            },
-            true,
-        },
-    };
-
-    auto listWidth = m_panelSize.width - 32.f;
-    auto listHeight = std::max(64.f, m_panelSize.height - 142.f);
-    constexpr float rowSpacing = 62.f;
-    constexpr float contentPadding = 14.f;
-    auto contentHeight = std::max(
-        listHeight,
-        contentPadding * 2.f + static_cast<float>(actions.size()) * rowSpacing
-    );
-    auto scroll = hive::api::createScrollArea(
-        m_panel,
-        {listWidth, listHeight},
-        {0.f, -m_panelSize.height * .14f},
-        contentHeight
-    );
-    if (!scroll.view || !scroll.content) {
-        return;
-    }
-    m_optionNodes.push_back(scroll.view);
-
-    auto rowTop = contentHeight - contentPadding - 28.f;
-    for (auto& action : actions) {
-        hive::api::createActionRow(
-            scroll.content,
-            action.label,
-            action.description,
-            {0.f, rowTop - contentHeight * .5f},
-            listWidth - 4.f,
-            std::move(action.callback),
-            action.enabled
-        );
-        rowTop -= rowSpacing;
+    else {
+        addText(m_panel, "wChoc", {left, y}, 16.f, width);
+        addText(m_panel, tr(T::ContributorRole), {left, y - 22.f}, 11.f, width, false, 160);
     }
 }
 
