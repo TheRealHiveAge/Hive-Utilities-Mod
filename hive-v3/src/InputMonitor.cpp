@@ -61,6 +61,8 @@ namespace {
     InputMonitorHUD* activeHud = nullptr;
     CCNode* activeHudParent = nullptr;
 
+    void learnKey(size_t player, size_t input);
+
     void beginAttempt(bool platformer) {
         totalPresses = 0;
         totalReleases = 0;
