@@ -24,12 +24,115 @@ namespace hive::ui {
         inline constexpr ccColor4B danger{239, 102, 122, 255};
     }
 
+    struct Theme {
+        char const* name;
+        ccColor3B accent;
+        ccColor3B tint;
+    };
+    inline constexpr Theme themes[] = {
+        {"Obsidian", {139, 111, 255}, {18, 18, 24}},
+        {"Arctic", {65, 202, 220}, {14, 26, 34}},
+        {"Rose", {240, 100, 160}, {32, 16, 26}},
+        {"Emerald", {60, 200, 130}, {12, 28, 22}},
+        {"Amber", {240, 170, 50}, {32, 24, 12}},
+        {"Crimson", {230, 70, 80}, {32, 14, 16}},
+        {"Midnight", {80, 140, 255}, {8, 12, 30}},
+    };
+
+    inline Theme theme() {
+        const auto name = Mod::get()->getSavedValue<std::string>("hive-v4.theme", "Obsidian");
+        for (auto const& item : themes) if (name == item.name) return item;
+        return themes[0];
+    }
+
     inline ccColor4B accent() {
-        if (auto mod = Mod::get()) {
-            const auto theme = mod->getSavedValue<std::string>("hive-v4.theme", "Obsidian");
-            return theme == "Arctic" ? colors::cyan : colors::violet;
+        const auto color = theme().accent;
+        return ccc4(color.r, color.g, color.b, 255);
+    }
+
+    inline bool glassEnabled() {
+        return Mod::get()->getSavedValue<bool>("hive-v4.glass", true);
+    }
+
+    // Desfoque gaussiano em uma direcao; usado em duas passadas.
+    inline CCGLProgram* blurProgram(float stepX, float stepY) {
+        static constexpr char const* vertex = R"(
+            attribute vec4 a_position;
+            attribute vec2 a_texCoord;
+            attribute vec4 a_color;
+            #ifdef GL_ES
+            varying mediump vec2 v_texCoord;
+            #else
+            varying vec2 v_texCoord;
+            #endif
+            void main() {
+                gl_Position = CC_MVPMatrix * a_position;
+                v_texCoord = a_texCoord;
+            }
+        )";
+        static constexpr char const* fragment = R"(
+            #ifdef GL_ES
+            precision mediump float;
+            #endif
+            varying vec2 v_texCoord;
+            uniform sampler2D CC_Texture0;
+            uniform vec2 u_step;
+            void main() {
+                vec3 sum = vec3(0.0);
+                float total = 0.0;
+                for (int i = -8; i <= 8; i++) {
+                    float x = float(i);
+                    float weight = exp(-x * x / 28.0);
+                    sum += texture2D(CC_Texture0, v_texCoord + u_step * x).rgb * weight;
+                    total += weight;
+                }
+                gl_FragColor = vec4(sum / total, 1.0);
+            }
+        )";
+        auto program = new CCGLProgram();
+        if (!program->initWithVertexShaderByteArray(vertex, fragment)) {
+            program->release();
+            return nullptr;
         }
-        return colors::violet;
+        program->addAttribute(kCCAttributeNamePosition, kCCVertexAttrib_Position);
+        program->addAttribute(kCCAttributeNameColor, kCCVertexAttrib_Color);
+        program->addAttribute(kCCAttributeNameTexCoord, kCCVertexAttrib_TexCoords);
+        program->link();
+        program->updateUniforms();
+        program->autorelease();
+        program->use();
+        program->setUniformLocationWith2f(program->getUniformLocationForName("u_step"), stepX, stepY);
+        return program;
+    }
+
+    // Copia da cena atual desfocada, no tamanho da tela.
+    inline CCSprite* blurredScene(CCNode* scene) {
+        const auto size = CCDirector::sharedDirector()->getWinSize();
+        const int width = static_cast<int>(size.width);
+        const int height = static_cast<int>(size.height);
+        auto first = CCRenderTexture::create(width, height);
+        auto second = CCRenderTexture::create(width, height);
+        auto horizontal = blurProgram(2.5f / size.width, 0.f);
+        auto vertical = blurProgram(0.f, 2.5f / size.height);
+        if (!first || !second || !horizontal || !vertical) return nullptr;
+
+        first->beginWithClear(0.f, 0.f, 0.f, 1.f);
+        scene->visit();
+        first->end();
+
+        auto pass = CCSprite::createWithTexture(first->getSprite()->getTexture());
+        pass->setFlipY(true);
+        pass->setPosition({size.width * .5f, size.height * .5f});
+        pass->setShaderProgram(horizontal);
+        second->beginWithClear(0.f, 0.f, 0.f, 1.f);
+        pass->visit();
+        second->end();
+
+        auto result = CCSprite::createWithTexture(second->getSprite()->getTexture());
+        result->setFlipY(true);
+        result->setPosition({size.width * .5f, size.height * .5f});
+        result->setShaderProgram(vertical);
+        return result;
     }
 
     // Retangulo arredondado preenchendo o pai a partir de (0, 0).
@@ -217,7 +320,7 @@ namespace hive::ui {
             addChild(surface, 2);
             m_surface = surface;
 
-            rounded(surface, {m_windowWidth, m_windowHeight}, ccc3(18, 18, 24), 236);
+            rounded(surface, {m_windowWidth, m_windowHeight}, theme().tint, glassEnabled() ? 165 : 242);
             auto divider = CCLayerColor::create(ccc4(255, 255, 255, 30), m_windowWidth - 24.f, 1.f);
             if (divider) {
                 divider->setPosition({12.f, m_windowHeight - 54.f});
@@ -283,6 +386,18 @@ namespace hive::ui {
         void show() {
             auto scene = CCDirector::sharedDirector()->getRunningScene();
             if (!scene || getParent()) return;
+            if (glassEnabled()) {
+                if (auto blur = blurredScene(scene)) {
+                    const auto screen = CCDirector::sharedDirector()->getWinSize();
+                    const float width = m_windowWidth * m_fit - 8.f;
+                    const float height = m_windowHeight * m_fit - 8.f;
+                    auto stencil = CCLayerColor::create(ccc4(255, 255, 255, 255), width, height);
+                    stencil->setPosition({(screen.width - width) * .5f, (screen.height - height) * .5f});
+                    auto clip = CCClippingNode::create(stencil);
+                    clip->addChild(blur);
+                    addChild(clip, 1);
+                }
+            }
             scene->addChild(this, 10000);
         }
     };

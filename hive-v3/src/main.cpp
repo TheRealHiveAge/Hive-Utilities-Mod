@@ -56,376 +56,230 @@ namespace hive {
 using namespace hive;
 
 class HiveWorkspace final : public hive::ui::Window {
-    CCLayerColor* m_page = nullptr;
+    static constexpr float kSidebar = 150.f;
+    static constexpr float kLeft = 176.f;
+    static constexpr float kWidth = 466.f;
+
+    CCNode* m_page = nullptr;
     int m_pageIndex = 0;
-    float m_popupWidth = 0.f;
-    float m_popupHeight = 0.f;
-    float m_sidebarWidth = 194.f;
-    float m_contentX = 218.f;
-    float m_contentWidth = 0.f;
-    float m_contentHeight = 0.f;
+    float m_y = 0.f; // topo livre da pagina; cada bloco desce este cursor
 
-    void title(std::string const& heading, std::string const& subtitle) {
-        hive::ui::label(m_page, heading, {26.f, m_contentHeight - 36.f},
-            22.f, ccc3(245, 248, 255), {0.f, .5f}, m_contentWidth - 52.f);
-        hive::ui::label(m_page, subtitle, {27.f, m_contentHeight - 66.f},
-            11.f, ccc3(145, 160, 182), {0.f, .5f}, m_contentWidth - 54.f);
+    struct Action {
+        std::string text;
+        std::function<void()> run;
+        bool on = false;
+    };
+    struct Stat {
+        char const* name;
+        std::string value;
+    };
+
+    // Reconstroi no proximo frame para nao apagar o botao durante o toque.
+    void open(int page) {
+        queueInMainThread([self = Ref(this), page] {
+            if (self->getParent()) self->changePage(page);
+        });
     }
 
-    void card(
-        CCNode* parent, CCPoint center, CCSize size,
-        std::string const& eyebrow, std::string const& value,
-        std::string const& detail, bool highlight = false
-    ) {
-        auto node = hive::ui::panel(parent, size, center,
-            highlight ? ccc4(39, 39, 68, 255) : hive::ui::colors::card);
-        if (!node) return;
-
-        hive::ui::label(node, eyebrow, {15.f, size.height - 19.f},
-            10.f, ccc3(154, 169, 193), {0.f, .5f}, size.width - 30.f);
-        hive::ui::label(node, value, {15.f, size.height * .51f},
-            22.f, highlight ? ccc3(190, 177, 255) : ccc3(245, 248, 255),
-            {0.f, .5f}, size.width - 30.f);
-        hive::ui::label(node, detail, {15.f, 16.f},
-            10.f, ccc3(143, 158, 180), {0.f, .5f}, size.width - 30.f);
-
-        node->setScale(.96f);
-        node->runAction(CCEaseSineOut::create(CCScaleTo::create(.22f, 1.f)));
+    void reload() {
+        queueInMainThread([self = Ref(this)] {
+            if (!self->getParent()) return;
+            const int page = self->m_pageIndex;
+            self->removeFromParentAndCleanup(true);
+            if (auto next = HiveWorkspace::create()) {
+                next->setID("hive-utilities-workspace"_spr);
+                next->show();
+                next->changePage(page);
+            }
+        });
     }
 
-    void pageButton(
-        std::string const& text,
-        CCPoint center,
-        geode::Button::ButtonCallback callback,
-        bool primary = false,
-        float width = 174.f
-    ) {
-        hive::ui::button(m_page, text, {width, 32.f}, center,
-            std::move(callback), primary);
+    void section(std::string const& name) {
+        hive::ui::label(m_page, name, {kLeft, m_y - 8.f}, 10.f, ccc3(165, 175, 195));
+        m_y -= 22.f;
     }
 
-    void changePage(int index) {
-        m_pageIndex = std::clamp(index, 0, 7);
-        if (m_page) {
-            m_page->removeFromParentAndCleanup(true);
-            m_page = nullptr;
+    void stats(std::vector<Stat> const& items) {
+        const float gap = 8.f;
+        const float width = (kWidth - gap * (items.size() - 1)) / items.size();
+        float x = kLeft;
+        for (auto const& item : items) {
+            if (auto node = hive::ui::panel(m_page, {width, 54.f}, {x + width * .5f, m_y - 27.f})) {
+                hive::ui::label(node, item.name, {10.f, 40.f}, 9.f,
+                    ccc3(165, 175, 195), {0.f, .5f}, width - 20.f);
+                hive::ui::label(node, item.value, {10.f, 18.f}, 19.f,
+                    ccc3(245, 248, 255), {0.f, .5f}, width - 20.f);
+            }
+            x += width + gap;
         }
+        m_y -= 66.f;
+    }
 
-        m_page = CCLayerColor::create(ccc4(0, 0, 0, 0), m_contentWidth, m_contentHeight);
-        if (!m_page) return;
-        m_page->setContentSize({m_contentWidth, m_contentHeight});
-        m_page->ignoreAnchorPointForPosition(false);
-        m_page->setAnchorPoint({0.f, 0.f});
-        m_page->setPosition({m_contentX, 0.f});
-        m_mainLayer->addChild(m_page, 5);
-
-        switch (m_pageIndex) {
-            case 0: buildDashboard(); break;
-            case 1: buildGameplay(); break;
-            case 2: buildCreator(); break;
-            case 3: buildSocial(); break;
-            case 4: buildModules(); break;
-            case 5: buildSettings(); break;
-            case 6: buildAnalytics(); break;
-            case 7: buildFeatures(); break;
+    void grid(std::vector<Action> const& actions, int columns = 2) {
+        const float gap = 8.f;
+        const float width = (kWidth - gap * (columns - 1)) / columns;
+        for (size_t i = 0; i < actions.size(); ++i) {
+            const auto run = actions[i].run;
+            hive::ui::button(m_page, actions[i].text, {width, 30.f},
+                {kLeft + (i % columns) * (width + gap) + width * .5f,
+                    m_y - 15.f - (i / columns) * 36.f},
+                [run](geode::Button*) { run(); }, actions[i].on);
         }
+        m_y -= ((actions.size() + columns - 1) / columns) * 36.f + 6.f;
     }
 
     void buildSidebar() {
-        auto sidebar = hive::ui::panel(m_mainLayer,
-            {m_sidebarWidth, m_contentHeight - 22.f},
-            {m_sidebarWidth * .5f + 12.f, m_contentHeight * .5f},
-            hive::ui::colors::raised);
-        if (!sidebar) return;
-
-        const float navHeight = m_contentHeight - 22.f;
-        hive::ui::label(sidebar, "HIVE", {19.f, navHeight - 24.f}, 22.f, ccc3(246, 248, 255));
-
-        struct NavItem { const char* text; int index; };
-        static constexpr NavItem items[] = {
-            {"OVERVIEW", 0}, {"GAMEPLAY", 1}, {"CREATOR", 2}, {"SOCIAL", 3},
-            {"MODULES", 4}, {"SETTINGS", 5}, {"ANALYTICS", 6}, {"FEATURE LIBRARY", 7}
-        };
-
-        float y = navHeight - 62.f;
-        for (auto const& item : items) {
-            const int page = item.index;
-            const bool selected = page == m_pageIndex;
-            auto nav = hive::ui::button(sidebar, item.text,
-                {m_sidebarWidth - 28.f, 30.f}, {m_sidebarWidth * .5f, y},
-                [this, page](geode::Button*) { changePage(page); },
-                selected, true);
-            if (nav) nav->setTouchMultiplier(1.08f);
-            y -= (navHeight - 80.f) / 7.f;
+        static constexpr char const* names[] = {"Home", "Training", "Creator", "Data", "Settings"};
+        const float height = 430.f - 54.f;
+        hive::ui::label(m_page, "HIVE", {24.f, height - 28.f}, 22.f, ccc3(246, 248, 255));
+        for (int i = 0; i < 5; ++i) {
+            hive::ui::button(m_page, names[i], {kSidebar - 24.f, 32.f},
+                {kSidebar * .5f + 4.f, height - 72.f - i * 38.f},
+                [this, i](geode::Button*) { open(i); }, i == m_pageIndex);
         }
-
     }
 
-    void buildDashboard() {
-        title("Overview", "Your Geometry Dash session, without the Geometry Dash UI.");
-        const float gap = 14.f;
-        const float width = (m_contentWidth - 66.f) * .5f;
-        const float top = m_contentHeight - 122.f;
-        card(m_page, {26.f + width * .5f, top}, {width, 72.f},
-            "SESSION GOAL",
-            fmt::format("{}/{}", readInt(goalProgressKey), readInt(goalTargetKey, 100)),
-            "jump inputs registered", true);
-        card(m_page, {40.f + width * 1.5f, top}, {width, 72.f},
-            "INPUT EVENTS", fmt::format("{}", hive::input::pressCount()),
-            "registered during this attempt");
-
-        const float rowY = m_contentHeight - 184.f;
-        pageButton("INPUT MONITOR", {m_contentWidth * .29f, rowY},
-            [](geode::Button*) {
-                const bool enabled = !hive::input::isEnabled();
-                hive::input::setEnabled(enabled);
-                hive::notify("Input Monitor", enabled ? "Enabled." : "Disabled.");
-            }, true);
-        pageButton("GOAL CENTER", {m_contentWidth * .70f, rowY},
-            [](geode::Button*) { hive::session::openGoalManager(); });
-        pageButton("PERFORMANCE HUD", {m_contentWidth * .29f, rowY - 36.f},
-            [this](geode::Button*) { togglePerformance(); });
-        pageButton("CREATOR NOTES", {m_contentWidth * .70f, rowY - 36.f},
-            [](geode::Button*) { hive::creator::openEditor(); });
-        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .29f, rowY - 72.f},
-            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 184.f);
-        pageButton("FEATURE SUITE", {m_contentWidth * .70f, rowY - 72.f},
-            [](geode::Button*) { hive::features::open(); }, false, 184.f);
-        pageButton("SAVE PROGRESS BOOKMARK", {m_contentWidth * .29f, rowY - 108.f},
-            [](geode::Button*) {
-                const bool saved = hive::progress::saveBookmark();
-                hive::notify("Progress bookmark",
-                    saved ? "Current progress saved." : "No new progress point to save.");
-            }, false, 184.f);
-        pageButton("VIEW PROGRESS BOOKMARKS", {m_contentWidth * .70f, rowY - 108.f},
-            [](geode::Button*) { hive::progress::openBookmarks(); }, false, 184.f);
-        pageButton("RHYTHM ANALYZER", {m_contentWidth * .29f, rowY - 144.f},
-            [](geode::Button*) { hive::input::openRhythmAnalyzer(); }, false, 184.f);
-        pageButton("HOLD ANALYZER", {m_contentWidth * .70f, rowY - 144.f},
-            [](geode::Button*) { hive::input::openHoldAnalyzer(); }, true, 184.f);
-
+    void heading(std::string const& text) {
+        hive::ui::label(m_page, text, {kLeft, m_y - 14.f}, 20.f, ccc3(245, 248, 255));
+        m_y -= 40.f;
     }
 
-    void buildGameplay() {
-        const auto stats = hive::attempts::currentStats();
-        const bool hasLevel = stats.levelId != 0;
-        title("Gameplay", "Live performance, input activity and attempt analysis.");
+    void buildHome() {
+        heading("Home");
+        stats({
+            {"SESSION GOAL", fmt::format("{}/{}", readInt(goalProgressKey), readInt(goalTargetKey, 100))},
+            {"INPUTS (ATTEMPT)", fmt::format("{}", hive::input::pressCount())},
+            {"BEST CPS", fmt::format("{}", hive::input::bestCps())},
+        });
+        section("HUD");
+        const bool input = hive::input::isEnabled();
+        const bool fps = hive::performance::isEnabled();
+        const bool session = hive::features::sessionHudEnabled();
+        grid({
+            {input ? "Input monitor: ON" : "Input monitor: OFF", [this, input] { hive::input::setEnabled(!input); open(0); }, input},
+            {fps ? "FPS monitor: ON" : "FPS monitor: OFF", [this, fps] { hive::performance::setEnabled(!fps); open(0); }, fps},
+            {session ? "Session HUD: ON" : "Session HUD: OFF", [this, session] { hive::features::setSessionHudEnabled(!session); open(0); }, session},
+            {"Edit input HUD", [] { hive::input::openEditor(); }},
+        });
+        section("PROGRESS");
+        grid({
+            {"Goal center", [] { hive::session::openGoalManager(); }},
+            {"Save bookmark", [] {
+                notify("Progress bookmark", hive::progress::saveBookmark() ? "Saved." : "No new progress to save.");
+            }},
+            {"View bookmarks", [] { hive::progress::openBookmarks(); }},
+        });
+    }
 
-        const float gap = 12.f;
-        const float width = (m_contentWidth - 66.f) * .5f;
-        const float top = m_contentHeight - 114.f;
-        card(m_page, {26.f + width * .5f, top}, {width, 62.f},
-            "ATTEMPTS", hasLevel ? fmt::format("{}", stats.attempts) : "--",
-            hasLevel ? "tracked for current level" : "play a level to begin");
-        card(m_page, {40.f + width * 1.5f, top}, {width, 62.f},
-            "BEST PROGRESS", hasLevel ? fmt::format("{}%", stats.bestProgress) : "--",
-            "highest recorded outcome");
-        card(m_page, {26.f + width * .5f, top - 68.f}, {width, 62.f},
-            "AVERAGE PROGRESS", hasLevel ? fmt::format("{}%", stats.averageProgress) : "--",
-            "average of recorded outcomes");
-        card(m_page, {40.f + width * 1.5f, top - 68.f}, {width, 62.f},
-            "DEATHS", hasLevel ? fmt::format("{}", stats.deaths) : "--",
-            "recorded failed runs");
-
-        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .27f, 146.f},
-            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 182.f);
-        pageButton("FRAME TIME ANALYZER", {m_contentWidth * .72f, 146.f},
-            [](geode::Button*) { hive::performance::openFrameAnalyzer(); }, true, 182.f);
-        pageButton("INPUT RHYTHM ANALYZER", {m_contentWidth * .27f, 110.f},
-            [](geode::Button*) { hive::input::openRhythmAnalyzer(); }, false, 182.f);
-        pageButton("INPUT HOLD ANALYZER", {m_contentWidth * .72f, 110.f},
-            [](geode::Button*) { hive::input::openHoldAnalyzer(); }, true, 182.f);
-        const float y = 74.f;
-        pageButton(hive::input::isEnabled() ? "INPUT MONITOR ON" : "INPUT MONITOR OFF",
-            {m_contentWidth * .27f, y},
-            [](geode::Button*) {
-                const bool enabled = !hive::input::isEnabled();
-                hive::input::setEnabled(enabled);
-                hive::notify("Input Monitor", enabled ? "Enabled." : "Disabled.");
-            }, true, 182.f);
-        pageButton(hive::performance::isEnabled() ? "FPS MONITOR ON" : "FPS MONITOR OFF",
-            {m_contentWidth * .72f, y},
-            [this](geode::Button*) { togglePerformance(); }, false, 182.f);
-        pageButton("INPUT HISTORY", {m_contentWidth * .27f, 38.f},
-            [](geode::Button*) { hive::input::openHistory(); }, false, 182.f);
-        pageButton("INPUT BREAKDOWN", {m_contentWidth * .72f, 38.f},
-            [](geode::Button*) { hive::input::openBreakdownAnalyzer(); }, true, 182.f);
+    void buildTraining() {
+        const auto data = hive::attempts::currentStats();
+        const bool has = data.levelId != 0;
+        heading("Training");
+        stats({
+            {"ATTEMPTS", has ? fmt::format("{}", data.attempts) : "--"},
+            {"BEST", has ? fmt::format("{}%", data.bestProgress) : "--"},
+            {"AVERAGE", has ? fmt::format("{}%", data.averageProgress) : "--"},
+            {"DEATHS", has ? fmt::format("{}", data.deaths) : "--"},
+        });
+        section("RUNS AND PERFORMANCE");
+        grid({
+            {"Attempt analyzer", [] { hive::session::openAttemptAnalyzer(); }},
+            {"Frame time", [] { hive::performance::openFrameAnalyzer(); }},
+        });
+        section("INPUTS");
+        grid({
+            {"Rhythm", [] { hive::input::openRhythmAnalyzer(); }},
+            {"Hold time", [] { hive::input::openHoldAnalyzer(); }},
+            {"Breakdown", [] { hive::input::openBreakdownAnalyzer(); }},
+            {"History", [] { hive::input::openHistory(); }},
+        });
     }
 
     void buildCreator() {
-        title("Creator workspace", "Level notes, task tracking and checkpoints.");
-        const int levelId = hive::creator::currentLevelId();
-        const auto name = hive::creator::currentLevelName();
-        const float width = m_contentWidth - 54.f;
-        card(m_page, {m_contentWidth * .5f, m_contentHeight - 154.f},
-            {width, 112.f}, "ACTIVE LEVEL",
-            levelId == 0 ? "No level selected" : name,
-            fmt::format("{} tasks  /  {} checkpoints  /  {} changes",
-                hive::creator::taskCount(), hive::creator::checkpointCount(),
-                hive::creator::historyCount()), true);
-        pageButton("OPEN CREATOR NOTES", {m_contentWidth * .5f, 125.f},
-            [](geode::Button*) { hive::creator::openEditor(); }, true, 230.f);
-        pageButton("SAVE WORKSPACE CHECKPOINT", {m_contentWidth * .5f, 82.f},
-            [this](geode::Button*) {
-                const auto key = fmt::format("hive-v4.build-notes.count");
-                const int count = readInt(key.c_str()) + 1;
-                saveInt(key.c_str(), count);
-                saveString("hive-v4.build-notes.last",
-                    fmt::format("Checkpoint {} saved locally", count));
+        const int level = hive::creator::currentLevelId();
+        heading("Creator");
+        section(level == 0 ? "NO LEVEL SELECTED" : hive::creator::currentLevelName());
+        stats({
+            {"TASKS", fmt::format("{}", hive::creator::taskCount())},
+            {"CHECKPOINTS", fmt::format("{}", hive::creator::checkpointCount())},
+            {"CHANGES", fmt::format("{}", hive::creator::historyCount())},
+        });
+        grid({
+            {"Creator notes", [] { hive::creator::openEditor(); }, true},
+            {"Save checkpoint", [] {
+                const int count = readInt(notesCountKey) + 1;
+                saveInt(notesCountKey, count);
+                saveString(notesLastKey, fmt::format("Checkpoint {} saved locally", count));
                 notify("Creator workspace", "Checkpoint saved.");
-            }, false, 230.f);
-        hive::ui::label(m_page,
-            "Creator Notes are stored per level on this device.",
-            {27.f, 42.f}, 11.f, ccc3(140, 156, 180));
+            }},
+        });
     }
 
-    void buildSocial() {
-        title("Social", "Local activity feed and connection status.");
-        const int events = readInt(notificationsCountKey);
-        card(m_page, {m_contentWidth * .5f, m_contentHeight - 150.f},
-            {m_contentWidth - 54.f, 106.f}, "LOCAL EVENTS",
-            fmt::format("{} EVENTS", events),
-            readString(notificationsLastKey, "No notifications recorded yet."), true);
-        hive::ui::label(m_page,
-            "Online friends, chat and cloud sync are not configured in this build.",
-            {27.f, 104.f}, 11.f, ccc3(147, 163, 187), {0.f, .5f},
-            m_contentWidth - 54.f);
-        pageButton("CLEAR LOCAL ACTIVITY", {m_contentWidth * .5f, 55.f},
-            [this](geode::Button*) {
-                saveInt(notificationsCountKey, 0);
-                saveString(notificationsLastKey, "");
-                notify("Social", "Local activity cleared.");
-                changePage(m_pageIndex);
-            }, false, 220.f);
-    }
-
-    void buildModules() {
-        title("Modules", "Control local features and inspect integration availability.");
-        const bool enabled = readBool(modulesEnabledKey, true);
-        card(m_page, {m_contentWidth * .5f, m_contentHeight - 148.f},
-            {m_contentWidth - 54.f, 98.f}, "HIVE CORE",
-            enabled ? "ENABLED" : "DISABLED",
-            "Master switch for local Hive Utilities modules", enabled);
-        pageButton(enabled ? "DISABLE ALL MODULES" : "ENABLE ALL MODULES",
-            {m_contentWidth * .5f, 176.f},
-            [this](geode::Button*) {
-                const bool next = !readBool(modulesEnabledKey, true);
-                saveBool(modulesEnabledKey, next);
-                notify("Hive modules", next ? "Enabled." : "Disabled.");
-                changePage(m_pageIndex);
-            }, true, 240.f);
-        card(m_page, {m_contentWidth * .5f, 84.f},
-            {m_contentWidth - 54.f, 78.f}, "HIVE CLOUD",
-            "NOT CONNECTED",
-            "No remote backend is configured.");
+    void buildData() {
+        const auto data = hive::attempts::currentStats();
+        heading("Data");
+        stats({
+            {"LIFETIME INPUTS", fmt::format("{}", hive::input::lifetimePressCount())},
+            {"CURRENT CPS", fmt::format("{}", hive::input::currentCps())},
+            {"COMPLETIONS", fmt::format("{}", data.completions)},
+        });
+        const bool alerts = hive::session::milestoneAlertsEnabled();
+        section("TOOLS");
+        grid({
+            {alerts ? "Milestone alerts: ON" : "Milestone alerts: OFF",
+                [this, alerts] { hive::session::setMilestoneAlertsEnabled(!alerts); open(3); }, alerts},
+            {"Export CSV", [] {
+                const auto path = hive::progress::exportReport();
+                notify("Session report", path.empty() ? "Export failed." : fmt::format("Saved to {}", path));
+            }},
+            {"Feature suite (100)", [] { hive::features::open(); }},
+            {"Reset input stats", [this] {
+                hive::input::resetLifetimeStats();
+                saveInt(goalProgressKey, 0);
+                open(3);
+            }},
+        });
     }
 
     void buildSettings() {
-        title("Settings", "Personalize the workspace appearance and defaults.");
-        const auto theme = readString(themeKey, "Obsidian");
+        heading("Settings");
+        section("THEME");
+        std::vector<Action> themes;
+        for (auto const& item : hive::ui::themes) {
+            const std::string name = item.name;
+            themes.push_back({name, [this, name] { saveString(themeKey, name); reload(); },
+                name == hive::ui::theme().name});
+        }
+        grid(themes, 3);
+        section("GENERAL");
+        const bool glass = hive::ui::glassEnabled();
+        const bool modules = readBool(modulesEnabledKey, true);
         const auto profile = readString(profileKey, "Default");
-        card(m_page, {m_contentWidth * .5f, m_contentHeight - 132.f},
-            {m_contentWidth - 54.f, 84.f}, "ACTIVE THEME", theme,
-            "Obsidian: violet / Arctic: cyan", true);
-        pageButton("SWITCH THEME", {m_contentWidth * .5f, 214.f},
-            [this](geode::Button*) {
-                const bool arctic = readString(themeKey, "Obsidian") != "Arctic";
-                saveString(themeKey, arctic ? "Arctic" : "Obsidian");
-                notify("Appearance", arctic ? "Arctic theme selected." : "Obsidian theme selected.");
-                changePage(m_pageIndex);
-            }, true, 210.f);
-
-        card(m_page, {m_contentWidth * .5f, 128.f},
-            {m_contentWidth - 54.f, 66.f}, "WORKSPACE PROFILE", profile,
-            "Default / Creator / Practice");
-        pageButton("CYCLE PROFILE", {m_contentWidth * .5f, 72.f},
-            [this](geode::Button*) {
-                const auto current = readString(profileKey, "Default");
-                const auto next = current == "Default" ? "Creator"
-                    : current == "Creator" ? "Practice" : "Default";
-                saveString(profileKey, next);
-                notify("Profile", std::string("Profile set to ") + next + ".");
-                changePage(m_pageIndex);
-            }, false, 210.f);
+        grid({
+            {glass ? "Glass blur: ON" : "Glass blur: OFF", [this, glass] { saveBool("hive-v4.glass", !glass); reload(); }, glass},
+            {modules ? "Modules: ON" : "Modules: OFF", [this, modules] { saveBool(modulesEnabledKey, !modules); open(4); }, modules},
+            {"Profile: " + profile, [this, profile] {
+                saveString(profileKey, profile == "Default" ? "Creator" : profile == "Creator" ? "Practice" : "Default");
+                open(4);
+            }},
+        });
     }
 
-    void buildAnalytics() {
-        const auto stats = hive::attempts::currentStats();
-        title("Analytics", "Long-term input metrics and per-level performance.");
-        const float width = (m_contentWidth - 66.f) * .5f;
-        const float top = m_contentHeight - 145.f;
-        card(m_page, {26.f + width * .5f, top}, {width, 82.f},
-            "LIFETIME INPUTS", fmt::format("{}", hive::input::lifetimePressCount()),
-            "saved on this device");
-        card(m_page, {40.f + width * 1.5f, top}, {width, 82.f},
-            "PERSONAL CPS BEST", fmt::format("{}", hive::input::bestCps()),
-            "highest one-second rate", true);
-        card(m_page, {26.f + width * .5f, top - 96.f}, {width, 82.f},
-            "CURRENT CPS", fmt::format("{}", hive::input::currentCps()),
-            "rolling one-second window");
-        card(m_page, {40.f + width * 1.5f, top - 96.f}, {width, 82.f},
-            "LEVEL COMPLETIONS", fmt::format("{}", stats.completions),
-            "for the last selected level");
-        pageButton(hive::session::milestoneAlertsEnabled() ? "MILESTONE ALERTS ON" : "MILESTONE ALERTS OFF",
-            {m_contentWidth * .30f, 50.f},
-            [this](geode::Button*) {
-                const bool next = !hive::session::milestoneAlertsEnabled();
-                hive::session::setMilestoneAlertsEnabled(next);
-                notify("Milestone alerts", next ? "Enabled." : "Disabled.");
-                changePage(m_pageIndex);
-            }, false, 190.f);
-        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .70f, 50.f},
-            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 190.f);
-        pageButton("RESET INPUT STATISTICS", {m_contentWidth * .30f, 16.f},
-            [this](geode::Button*) {
-                hive::input::resetLifetimeStats();
-                saveInt(goalProgressKey, 0);
-                notify("Analytics", "Saved input totals and goal progress reset.");
-                changePage(m_pageIndex);
-            }, false, 190.f);
-        pageButton("EXPORT CSV REPORT", {m_contentWidth * .70f, 16.f},
-            [](geode::Button*) {
-                const auto path = hive::progress::exportReport();
-                hive::notify("Session report", path.empty()
-                    ? "Export failed. Check the Geode log."
-                    : fmt::format("Saved to {}", path));
-            }, true, 190.f);
-    }
-
-    void buildFeatures() {
-        title("Feature library", "One organized place for all 100 live insights.");
-        card(m_page, {m_contentWidth * .5f, m_contentHeight - 142.f},
-            {m_contentWidth - 54.f, 98.f}, "FEATURE SUITE",
-            "100 INSIGHTS",
-            "Session / Performance / Input / Attempts / Creator / System", true);
-        pageButton("OPEN FEATURE SUITE", {m_contentWidth * .5f, 188.f},
-            [](geode::Button*) { hive::features::open(); }, true, 240.f);
-        pageButton(hive::features::sessionHudEnabled() ? "SESSION HUD: ON" : "SESSION HUD: OFF",
-            {m_contentWidth * .5f, 130.f},
-            [this](geode::Button*) {
-                const bool next = !hive::features::sessionHudEnabled();
-                hive::features::setSessionHudEnabled(next);
-                notify("Session HUD", next ? "Enabled." : "Disabled.");
-                changePage(m_pageIndex);
-            }, false, 240.f);
-        pageButton("INPUT EVENT HISTORY", {m_contentWidth * .5f, 72.f},
-            [](geode::Button*) { hive::input::openHistory(); }, false, 240.f);
-    }
-
-    void cycleGoal() {
-        const int current = hive::readInt(hive::goalTargetKey, 100);
-        const int next = current == 100 ? 250 : current == 250 ? 500 : 100;
-        hive::saveInt(hive::goalTargetKey, next);
-        hive::saveInt(hive::goalProgressKey, 0);
-        notify("Session Goals", fmt::format("Goal set to {} jump inputs.", next));
-        changePage(m_pageIndex);
-    }
-
-    void togglePerformance() {
-        const bool next = !hive::performance::isEnabled();
-        hive::performance::setEnabled(next);
-        notify("Performance Monitor", next ? "Enabled." : "Disabled.");
-        changePage(m_pageIndex);
+    void changePage(int index) {
+        m_pageIndex = std::clamp(index, 0, 4);
+        if (m_page) m_page->removeFromParentAndCleanup(true);
+        m_page = CCNode::create();
+        m_page->setContentSize({660.f, 430.f});
+        m_mainLayer->addChild(m_page, 5);
+        m_y = 430.f - 54.f - 8.f;
+        buildSidebar();
+        switch (m_pageIndex) {
+            case 0: buildHome(); break;
+            case 1: buildTraining(); break;
+            case 2: buildCreator(); break;
+            case 3: buildData(); break;
+            case 4: buildSettings(); break;
+        }
     }
 
 public:
@@ -440,19 +294,8 @@ public:
     }
 
     bool initWorkspace() {
-        const auto screen = CCDirector::sharedDirector()->getWinSize();
-        const float width = 660.f;
-        const float height = 430.f;
-        if (!Window::init(width, height)) return false;
-
-        m_popupWidth = width;
-        m_popupHeight = height;
-        m_sidebarWidth = std::clamp(width * .205f, 164.f, 218.f);
-        m_contentX = m_sidebarWidth + 28.f;
-        m_contentWidth = std::max(180.f, width - m_contentX - 24.f);
-        m_contentHeight = std::max(160.f, height - 66.f);
+        if (!Window::init(660.f, 430.f)) return false;
         setTitle("HIVE UTILITIES");
-        buildSidebar();
         changePage(0);
         return true;
     }
