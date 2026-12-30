@@ -1,15 +1,126 @@
 {
-  "geode": "6.1.0",
+  "geode": "6.2.0",
   "gd": {
     "win": "*",
     "android": "*"
   },
-  "id": "hivedot.hive-api",
-  "name": "Hive API",
-  "version": "v1.0.0",
+  "id": "local.geode-mods-workspace",
+  "name": "Hive's Utilities",
+  "version": "v3.11.0",
   "developer": "HiveDot",
-  "description": "xingling",
-  "api": {
-    "include": ["include/hive/api/*.hpp"]
+  "description": "A polished, responsive utility workspace with corrected screen-space layout, aligned panels, input and performance analytics, session goals, bookmarks and creator tools.",
+  "tags": [
+    "utility",
+    "interface",
+    "gameplay",
+    "editor"
+  ],
+  "dependencies": {
+    "geode.node-ids": ">=v1.25.1"
+  },
+  "settings": {
+    "shortcuts-title": {
+      "type": "title",
+      "name": "Hive shortcuts"
+    },
+    "open-workspace": {
+      "type": "keybind",
+      "name": "Open Hive workspace",
+      "description": "Show or hide the Hive Utilities control center.",
+      "default": "Ctrl+Shift+H",
+      "category": "universal"
+    },
+    "toggle-input-monitor": {
+      "type": "keybind",
+      "name": "Toggle Input Monitor",
+      "description": "Enable or disable the custom input overlay.",
+      "default": "Ctrl+Shift+I",
+      "category": "gameplay"
+    },
+    "toggle-performance-hud": {
+      "type": "keybind",
+      "name": "Toggle Performance HUD",
+      "description": "Enable or disable the FPS and frame-time overlay.",
+      "default": "Ctrl+Shift+F",
+      "category": "gameplay"
+    },
+    "toggle-session-hud": {
+      "type": "keybind",
+      "name": "Toggle Session HUD",
+      "description": "Enable or disable the session overview overlay.",
+      "default": "Ctrl+Shift+S",
+      "category": "gameplay"
+    },
+    "open-creator-notes": {
+      "type": "keybind",
+      "name": "Open Creator Notes",
+      "description": "Open the notes and task panel for the current editor level.",
+      "default": "Ctrl+Shift+N",
+      "category": "editor"
+    },
+    "open-attempt-analyzer": {
+      "type": "keybind",
+      "name": "Open Attempt Analyzer",
+      "description": "Open the recent progress chart and attempt statistics.",
+      "default": "Ctrl+Shift+A",
+      "category": "gameplay"
+    },
+    "open-goal-center": {
+      "type": "keybind",
+      "name": "Open Session Goal Center",
+      "description": "Configure the current jump-input goal.",
+      "default": "Ctrl+Shift+G",
+      "category": "universal"
+    },
+    "progress-tools-title": {
+      "type": "title",
+      "name": "Progress tools"
+    },
+    "bookmark-progress": {
+      "type": "keybind",
+      "name": "Save Progress Bookmark",
+      "description": "Save the current level progress to the per-level bookmark history.",
+      "default": "Ctrl+Shift+B",
+      "category": "gameplay"
+    },
+    "open-progress-bookmarks": {
+      "type": "keybind",
+      "name": "Open Progress Bookmarks",
+      "description": "Open the saved progress points for the current level.",
+      "default": "Ctrl+Shift+P",
+      "category": "gameplay"
+    },
+    "input-analysis-title": {
+      "type": "title",
+      "name": "Input analysis"
+    },
+    "open-rhythm-analyzer": {
+      "type": "keybind",
+      "name": "Open Input Rhythm Analyzer",
+      "description": "Analyze input intervals, median gap, consistency and recent cadence.",
+      "default": "Ctrl+Shift+R",
+      "category": "gameplay"
+    },
+    "open-hold-analyzer": {
+      "type": "keybind",
+      "name": "Open Input Hold Analyzer",
+      "description": "Analyze press-to-release durations, median hold time and variation.",
+      "default": "Ctrl+Shift+T",
+      "category": "gameplay"
+    },
+    "open-frame-analyzer": {
+      "type": "keybind",
+      "name": "Open Frame Time Analyzer",
+      "description": "Analyze frame-time percentiles, worst frames and stutter counts.",
+      "default": "Ctrl+Shift+V",
+      "category": "gameplay"
+    },
+    "open-input-breakdown": {
+      "type": "keybind",
+      "name": "Open Input Breakdown",
+      "description": "Show per-player Jump, Left and Right press/release distribution.",
+      "default": "Ctrl+Shift+U",
+      "category": "gameplay"
+    }
   }
 }
