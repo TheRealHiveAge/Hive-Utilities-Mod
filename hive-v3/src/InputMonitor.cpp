@@ -5,6 +5,7 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include "ModernUI.hpp"
+#include <Geode/utils/Keyboard.hpp>
 
 #include <algorithm>
 #include <array>
@@ -143,6 +144,7 @@ namespace {
 
         if (pressedInputs[player][input] == down) return;
         pressedInputs[player][input] = down;
+        if (down) learnKey(player, input);
 
         if (down) {
             ++actionPressCounts[player][input];
@@ -222,79 +224,79 @@ namespace {
         return label;
     }
 
-    CCLayerColor* makeKeycap(
-        CCNode* parent,
-        std::string const& caption,
-        CCPoint center,
-        CCSize size
-    ) {
-        if (!parent) return nullptr;
+    // Nome da tecla de cada acao, aprendido do que o jogador aperta.
+    std::string lastKeyName;
+    std::chrono::steady_clock::time_point lastKeyTime{};
 
-        auto key = CCLayerColor::create(ccc4(47, 58, 78, 230), size.width, size.height);
-        if (!key) return nullptr;
-        key->setPosition(center);
-        key->setColor(ccc3(105, 112, 125));
-        key->setOpacity(215);
-        parent->addChild(key, 2);
+    std::string keyNameSetting(size_t player, size_t input) {
+        return fmt::format("hive-v4.input-monitor.key-{}-{}", player, input);
+    }
 
-        auto label = CCLabelTTF::create(caption.c_str(), "Arial", 24.f);
-        if (label) {
-            label->setPosition({size.width * .5f, size.height * .5f});
-            label->setScale(.76f);
-            label->setColor(ccc3(255, 255, 255));
-            key->addChild(label, 3);
+    std::string keyCaption(size_t player, size_t input) {
+        static constexpr char const* defaults[2][3] = {{"SPACE", "A", "D"}, {"UP", "LEFT", "RIGHT"}};
+        return Mod::get()->getSavedValue<std::string>(keyNameSetting(player, input), defaults[player][input]);
+    }
+
+    void learnKey(size_t player, size_t input) {
+        if (std::chrono::steady_clock::now() - lastKeyTime < std::chrono::milliseconds(150)) {
+            Mod::get()->setSavedValue<std::string>(keyNameSetting(player, input), lastKeyName);
         }
-        return key;
+    }
+
+    $on_mod(Loaded) {
+        KeyboardInputEvent().listen([](KeyboardInputData& data) {
+            if (data.action == KeyboardInputData::Action::Press) {
+                lastKeyName = Keybind(data.key, KeyboardModifier::None).toString();
+                lastKeyTime = std::chrono::steady_clock::now();
+            }
+            return false;
+        }).leak();
     }
 
     class InputMonitorHUD final : public CCLayer {
-        std::array<std::array<CCLayerColor*, InputCount>, 2> keycaps{};
-        CCLabelTTF* cpsLabel = nullptr;
-        CCLabelTTF* totalLabel = nullptr;
-        CCLayerColor* background = nullptr;
+        struct Key {
+            CCLayerColor* box = nullptr;
+            CCLabelTTF* text = nullptr;
+        };
+        std::array<std::array<Key, InputCount>, 2> keys{};
+        std::array<CCNode*, 2> clusters{};
+        CCLabelTTF* stats = nullptr;
         bool platformer = false;
-        float elapsed = 0.f;
 
-        void setKeyState(CCLayerColor* key, bool down) {
-            if (!key) return;
-            const int style = configuredHudStyle();
-            const auto neutral = style == 1 ? ccc3(88, 65, 145)
-                : style == 2 ? ccc3(85, 88, 94) : ccc3(105, 112, 125);
-            const auto active = style == 1 ? ccc3(55, 205, 245)
-                : style == 2 ? ccc3(255, 198, 70) : ccc3(66, 185, 102);
-            key->setColor(down ? active : neutral);
-            key->setOpacity(down ? 255 : (style == 2 ? 145 : 215));
+        Key makeKey(CCNode* parent, CCPoint origin, CCSize size) {
+            Key key;
+            key.box = CCLayerColor::create(ccc4(0, 0, 0, 120), size.width, size.height);
+            key.box->setPosition(origin);
+            parent->addChild(key.box);
+            key.text = CCLabelTTF::create(" ", "Arial", 24.f);
+            key.text->setPosition({origin.x + size.width / 2.f, origin.y + size.height / 2.f});
+            parent->addChild(key.text, 1);
+            return key;
         }
 
-        void applyStyle() {
-            if (background) {
-                const int style = configuredHudStyle();
-                background->setColor(style == 1 ? ccc3(22, 18, 42)
-                    : style == 2 ? ccc3(12, 14, 18) : ccc3(30, 34, 42));
-                background->setOpacity(style == 2 ? 170 : 225);
-            }
+        void refresh() {
+            const int style = configuredHudStyle();
             for (size_t player = 0; player < 2; ++player) {
                 for (size_t input = 0; input < InputCount; ++input) {
-                    setKeyState(keycaps[player][input], pressedInputs[player][input]);
+                    auto& key = keys[player][input];
+                    if (!key.box) continue;
+                    const bool down = pressedInputs[player][input];
+                    key.box->setColor(down ? (style == 1 ? ccc3(55, 205, 245) : ccc3(240, 240, 240)) : ccc3(0, 0, 0));
+                    key.box->setOpacity(down ? 210 : (style == 2 ? 70 : 130));
+                    auto caption = " " + keyCaption(player, input) + " ";
+                    key.text->setString(caption.c_str());
+                    key.text->setScale(std::min(.55f, (key.box->getContentSize().width - 4.f) / key.text->getContentSize().width));
+                    key.text->setColor(down ? ccc3(20, 20, 20) : (style == 1 ? ccc3(120, 230, 255) : ccc3(255, 255, 255)));
                 }
             }
-        }
-
-        void addStatsRow(CCNode* parent, float y) {
-            makeLabel(parent, "CPS", {10.f, y}, .40f,
-                ccc3(255, 220, 105), "Arial");
-            cpsLabel = makeLabel(parent, "0/0", {42.f, y}, .53f,
-                ccc3(255, 255, 255), "Arial", 64.f);
-            makeLabel(parent, "TOTAL", {112.f, y}, .40f,
-                ccc3(255, 220, 105), "Arial");
-            totalLabel = makeLabel(parent, "0", {162.f, y}, .53f,
-                ccc3(255, 255, 255), "Arial", 30.f);
+            clusters[1]->setVisible(actionPressCounts[1][0] + actionPressCounts[1][1] + actionPressCounts[1][2] > 0);
+            auto text = fmt::format(" {} CPS  |  {} ", cpsNow(), totalPresses);
+            stats->setString(text.c_str());
         }
 
     public:
         static InputMonitorHUD* create(bool platformer) {
             auto node = new InputMonitorHUD();
-            if (!node) return nullptr;
             node->platformer = platformer;
             if (node->init()) {
                 node->autorelease();
@@ -306,93 +308,41 @@ namespace {
 
         bool init() override {
             if (!CCLayer::init()) return false;
-
-            const float width = 202.f;
-            const float height = platformer ? 100.f : 72.f;
             setID("hive-v4-input-monitor-hud"_spr);
-            setContentSize({width, height});
-            setAnchorPoint({0.f, 1.f});
+            setContentSize({212.f, platformer ? 80.f : 52.f});
+            setAnchorPoint({0.f, 0.f});
 
-            background = CCLayerColor::create(ccc4(19, 25, 38, 242), width, height);
-            if (!background) return false;
-            background->ignoreAnchorPointForPosition(false);
-            background->setAnchorPoint({0.f, 0.f});
-            background->setPosition({0.f, 0.f});
-            background->setColor(ccc3(30, 34, 42));
-            background->setOpacity(225);
-            addChild(background);
-
-            if (platformer) {
-                constexpr float firstRowY = 76.f;
-                constexpr float secondRowY = 49.f;
-
-                makeLabel(background, "P1", {10.f, firstRowY}, .40f,
-                    ccc3(255, 225, 120), "Arial");
-                makeLabel(background, "P2", {10.f, secondRowY}, .40f,
-                    ccc3(255, 225, 120), "Arial");
-
-                const std::array<float, InputCount> xPositions{58.f, 106.f, 156.f};
-                const std::array<std::string, InputCount> captions{"LEFT", "JUMP", "RIGHT"};
-                const std::array<CCSize, InputCount> sizes{
-                    CCSize{43.f, 22.f}, CCSize{45.f, 22.f}, CCSize{45.f, 22.f}
-                };
-
-                for (size_t input = 0; input < InputCount; ++input) {
-                    keycaps[0][input] = makeKeycap(
-                        background, captions[input], {xPositions[input], firstRowY}, sizes[input]
-                    );
-                    keycaps[1][input] = makeKeycap(
-                        background, captions[input], {xPositions[input], secondRowY}, sizes[input]
-                    );
+            // P1 a esquerda; P2 aparece a direita quando for usado.
+            for (size_t player = 0; player < 2; ++player) {
+                auto cluster = CCNode::create();
+                cluster->setPosition({player * 108.f, 0.f});
+                addChild(cluster);
+                clusters[player] = cluster;
+                if (platformer) {
+                    keys[player][Jump] = makeKey(cluster, {35.f, 51.f}, {34.f, 29.f});
+                    keys[player][Left] = makeKey(cluster, {0.f, 20.f}, {50.f, 29.f});
+                    keys[player][Right] = makeKey(cluster, {54.f, 20.f}, {50.f, 29.f});
+                } else {
+                    keys[player][Jump] = makeKey(cluster, {0.f, 20.f}, {104.f, 32.f});
                 }
-                addStatsRow(background, 18.f);
-            } else {
-                makeLabel(background, "P1", {10.f, 49.f}, .40f,
-                    ccc3(255, 225, 120), "Arial");
-                makeLabel(background, "P2", {108.f, 49.f}, .40f,
-                    ccc3(255, 225, 120), "Arial");
-
-                keycaps[0][Jump] = makeKeycap(
-                    background, "JUMP", {62.f, 49.f}, {52.f, 24.f}
-                );
-                keycaps[1][Jump] = makeKeycap(
-                    background, "JUMP", {160.f, 49.f}, {52.f, 24.f}
-                );
-                addStatsRow(background, 17.f);
             }
+            auto bar = CCLayerColor::create(ccc4(0, 0, 0, 120), 104.f, 17.f);
+            addChild(bar);
+            stats = CCLabelTTF::create(" 0 CPS ", "Arial", 11.f);
+            stats->setPosition({52.f, 8.5f});
+            addChild(stats, 1);
 
-            applyStyle();
+            refresh();
             scheduleUpdate();
             return true;
         }
 
         void refreshStyle() {
-            applyStyle();
+            refresh();
         }
 
-        void update(float dt) override {
-            CCLayer::update(dt);
-            elapsed += dt;
-            if (elapsed < .05f) return;
-            elapsed = 0.f;
-
-            const size_t visibleInputs = platformer ? InputCount : 1;
-            for (size_t player = 0; player < 2; ++player) {
-                for (size_t input = 0; input < visibleInputs; ++input) {
-                    setKeyState(keycaps[player][input], pressedInputs[player][input]);
-                }
-            }
-
-            if (cpsLabel) {
-                const int current = cpsNow();
-                const int best = Mod::get()->getSavedValue<int>(bestCpsKey, 0);
-                auto value = fmt::format("{}/{}", current, best);
-                cpsLabel->setString(value.c_str());
-            }
-            if (totalLabel) {
-                auto value = fmt::format("{}", totalPresses);
-                totalLabel->setString(value.c_str());
-            }
+        void update(float) override {
+            refresh();
         }
     };
 
@@ -638,7 +588,7 @@ namespace {
             m_gameBounds = win;
             const float aspect = win.width / std::max(1.f, win.height);
             float previewWidth = popupWidth - 48.f;
-            float previewHeight = popupHeight - 168.f;
+            float previewHeight = popupHeight - 210.f;
             if (previewWidth / std::max(1.f, previewHeight) > aspect) {
                 previewWidth = previewHeight * aspect;
             } else {
@@ -648,7 +598,7 @@ namespace {
             previewHeight = std::max(68.f, previewHeight);
             m_previewScale = previewWidth / std::max(1.f, win.width);
 
-            const float previewY = 112.f;
+            const float previewY = 124.f;
             const float previewX = (popupWidth - previewWidth) * .5f;
             m_previewHud = InputMonitorHUD::create(platformerMode);
             if (!m_previewHud) return false;
@@ -676,7 +626,7 @@ namespace {
 
             m_sizeLabel = CCLabelTTF::create("SIZE: 100%", "Arial", 24.f);
             if (m_sizeLabel) {
-                m_sizeLabel->setPosition({popupWidth * .5f, 98.f});
+                m_sizeLabel->setPosition({popupWidth * .5f, 106.f});
                 m_sizeLabel->setScale(.72f);
                 m_sizeLabel->setColor(ccc3(255, 225, 120));
                 m_mainLayer->addChild(m_sizeLabel, 3);

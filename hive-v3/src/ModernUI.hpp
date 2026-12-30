@@ -55,7 +55,7 @@ namespace hive::ui {
         float maxWidth = 0.f
     ) {
         if (!parent || value.empty()) return nullptr;
-        auto result = CCLabelTTF::create(value.c_str(), "Arial", fontSize);
+        auto result = CCLabelTTF::create((value + " ").c_str(), "Arial", fontSize);
         if (!result) return nullptr;
         result->ignoreAnchorPointForPosition(false);
         result->setAnchorPoint(anchor);
@@ -120,7 +120,7 @@ namespace hive::ui {
         rounded(face, size, primary ? ccc3(tint.r, tint.g, tint.b) : ccc3(255, 255, 255), primary ? 120 : 24);
 
         const auto textColor = primary ? ccc3(255, 255, 255) : ccc3(226, 234, 247);
-        auto caption = CCLabelTTF::create(text.c_str(), "Arial", compact ? 12.f : 13.f);
+        auto caption = CCLabelTTF::create((" " + text + " ").c_str(), "Arial", compact ? 12.f : 13.f);
         if (caption) {
             caption->setPosition({size.width * .5f, size.height * .5f});
             caption->setColor(textColor);
@@ -176,6 +176,7 @@ namespace hive::ui {
         CCLabelTTF* m_headerTitle = nullptr;
         float m_windowWidth = 0.f;
         float m_windowHeight = 0.f;
+        float m_fit = 1.f;
 
         void finishClose() {
             removeFromParentAndCleanup(true);
@@ -185,8 +186,10 @@ namespace hive::ui {
         bool init(float width, float height) {
             if (!CCLayer::init()) return false;
             const auto screen = CCDirector::sharedDirector()->getWinSize();
-            m_windowWidth = std::clamp(width, 1.f, std::max(1.f, screen.width - 28.f));
-            m_windowHeight = std::clamp(height, 1.f, std::max(1.f, screen.height - 28.f));
+            // Mantem o tamanho do layout e reduz a janela inteira para caber na tela.
+            m_windowWidth = std::max(1.f, width);
+            m_windowHeight = std::max(1.f, height);
+            m_fit = std::min({1.f, (screen.width - 20.f) / m_windowWidth, (screen.height - 20.f) / m_windowHeight});
 
             // This overlay is screen-sized and all child positions are screen-local.
             // CCLayer's default transform must not shift the popup by half the viewport.
@@ -230,8 +233,8 @@ namespace hive::ui {
 
             dimmer->setOpacity(0);
             dimmer->runAction(CCFadeTo::create(.18f, colors::backdrop.a));
-            surface->setScale(.94f);
-            surface->runAction(CCEaseBackOut::create(CCScaleTo::create(.28f, 1.f)));
+            surface->setScale(.94f * m_fit);
+            surface->runAction(CCEaseBackOut::create(CCScaleTo::create(.28f, m_fit)));
 
             button(surface, "×", {34.f, 34.f},
                 {m_windowWidth - 28.f, m_windowHeight - 27.f},
@@ -266,7 +269,7 @@ namespace hive::ui {
             if (m_surface) {
                 m_surface->runAction(CCSequence::create(
                     CCSpawn::create(
-                        CCEaseSineIn::create(CCScaleTo::create(.12f, .96f)),
+                        CCEaseSineIn::create(CCScaleTo::create(.12f, .96f * m_fit)),
                         nullptr
                     ),
                     CCCallFunc::create(this, callfunc_selector(Window::finishClose)),
