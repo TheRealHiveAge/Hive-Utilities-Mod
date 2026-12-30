@@ -50,7 +50,7 @@ namespace {
     }
 
     std::string csvEscape(std::string value) {
-        if (value.find_first_of(",\\"\\r\\n") == std::string::npos) return value;
+        if (value.find_first_of(",\"\r\n") == std::string::npos) return value;
         std::string result;
         result.reserve(value.size() + 2);
         result.push_back('"');
