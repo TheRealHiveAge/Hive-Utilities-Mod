@@ -5,6 +5,8 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include "ModernUI.hpp"
+#include <Geode/binding/ButtonSprite.hpp>
+#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/utils/Keyboard.hpp>
 
 #include <algorithm>
@@ -989,10 +991,13 @@ class $modify(HiveInputMonitorPauseLayer, PauseLayer) {
         }
         if (menu->getChildByID("hive-input-monitor-editor-button"_spr)) return;
 
-        auto item = hive::ui::button(menu, "HIVE HUD", {88.f, 32.f},
-            {menu->getContentSize().width * .5f, 20.f},
-            [this](geode::Button*) { openInputMonitorEditor(nullptr); }, false, true);
-        if (item) item->setID("hive-input-monitor-editor-button"_spr);
+        // Item normal de CCMenu, para o layout do Node IDs posicionar sem sobrepor.
+        auto sprite = ButtonSprite::create("HUD", "goldFont.fnt", "GJ_button_01.png", .6f);
+        auto item = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(HiveInputMonitorPauseLayer::openInputMonitorEditor));
+        item->setID("hive-input-monitor-editor-button"_spr);
+        menu->addChild(item);
+        menu->updateLayout();
     }
 
     void openInputMonitorEditor(CCObject*) {
