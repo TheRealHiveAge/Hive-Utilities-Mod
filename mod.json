@@ -6,9 +6,9 @@
   },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.2.0",
+  "version": "v3.3.0",
   "developer": "HiveDot",
-  "description": "A custom desktop-style utility workspace with animated panels, performance tools, input analytics and creator notes.",
+  "description": "A custom desktop-style utility workspace with session analytics, configurable hotkeys, progress milestones, performance tools and creator workflows.",
   "tags": [
     "utility",
     "interface",
@@ -17,5 +17,60 @@
   ],
   "dependencies": {
     "geode.node-ids": ">=v1.25.1"
+  },
+  "settings": {
+    "shortcuts-title": {
+      "type": "title",
+      "name": "Hive shortcuts"
+    },
+    "open-workspace": {
+      "type": "keybind",
+      "name": "Open Hive workspace",
+      "description": "Show or hide the Hive Utilities control center.",
+      "default": "Ctrl+Shift+H",
+      "category": "universal"
+    },
+    "toggle-input-monitor": {
+      "type": "keybind",
+      "name": "Toggle Input Monitor",
+      "description": "Enable or disable the custom input overlay.",
+      "default": "Ctrl+Shift+I",
+      "category": "gameplay"
+    },
+    "toggle-performance-hud": {
+      "type": "keybind",
+      "name": "Toggle Performance HUD",
+      "description": "Enable or disable the FPS and frame-time overlay.",
+      "default": "Ctrl+Shift+F",
+      "category": "gameplay"
+    },
+    "toggle-session-hud": {
+      "type": "keybind",
+      "name": "Toggle Session HUD",
+      "description": "Enable or disable the session overview overlay.",
+      "default": "Ctrl+Shift+S",
+      "category": "gameplay"
+    },
+    "open-creator-notes": {
+      "type": "keybind",
+      "name": "Open Creator Notes",
+      "description": "Open the notes and task panel for the current editor level.",
+      "default": "Ctrl+Shift+N",
+      "category": "editor"
+    },
+    "open-attempt-analyzer": {
+      "type": "keybind",
+      "name": "Open Attempt Analyzer",
+      "description": "Open the recent progress chart and attempt statistics.",
+      "default": "Ctrl+Shift+A",
+      "category": "gameplay"
+    },
+    "open-goal-center": {
+      "type": "keybind",
+      "name": "Open Session Goal Center",
+      "description": "Configure the current jump-input goal.",
+      "default": "Ctrl+Shift+G",
+      "category": "universal"
+    }
   }
 }

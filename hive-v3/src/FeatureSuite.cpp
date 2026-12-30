@@ -3,6 +3,7 @@
 #include "GameplayTools.hpp"
 #include "InputMonitor.hpp"
 #include "CreatorNotes.hpp"
+#include "SessionTools.hpp"
 
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
@@ -32,6 +33,7 @@ namespace {
     Clock::time_point lastResetAt{};
     Clock::time_point lastDeathAt{};
     bool attemptRunning = false;
+    int lastMilestoneThisAttempt = 0;
 
     int sessionAttempts = 0;
     int sessionDeaths = 0;
@@ -217,6 +219,7 @@ namespace {
     }
 
     void startAttempt() {
+        lastMilestoneThisAttempt = 0;
         ++sessionAttempts;
         attemptStartedAt = Clock::now();
         attemptRunning = true;
@@ -814,6 +817,25 @@ class $modify(HiveFeatureSuitePlayLayer, PlayLayer) {
         minFrameDelta = minFrameDelta <= 0.f ? dt : std::min(minFrameDelta, dt);
         maxFrameDelta = std::max(maxFrameDelta, dt);
         maxFrameTime = std::max(maxFrameTime, dt * 1000.f);
+        if (attemptRunning && activeLayer == this) {
+            const int progress = std::clamp(
+                static_cast<int>(std::lround(getCurrentPercent())), 0, 100
+            );
+            static constexpr int milestones[] = {25, 50, 75, 90, 100};
+            int crossed = 0;
+            for (int milestone : milestones) {
+                if (progress >= milestone && milestone > lastMilestoneThisAttempt) {
+                    crossed = milestone;
+                }
+            }
+            if (crossed > 0) {
+                lastMilestoneThisAttempt = crossed;
+                CCNode* overlayParent = m_uiLayer
+                    ? static_cast<CCNode*>(m_uiLayer)
+                    : static_cast<CCNode*>(this);
+                hive::session::showMilestone(crossed, overlayParent);
+            }
+        }
         if (dt >= .0333f) ++frameSpikes;
         if (dt >= .050f) ++severeFrameSpikes;
     }

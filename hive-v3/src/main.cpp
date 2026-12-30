@@ -6,6 +6,9 @@
 #include "GameplayTools.hpp"
 #include "CreatorNotes.hpp"
 #include "FeatureSuite.hpp"
+#include "SessionTools.hpp"
+#include <Geode/loader/GameEvent.hpp>
+#include <Geode/loader/SettingV3.hpp>
 
 #include <algorithm>
 #include <array>
@@ -201,12 +204,16 @@ class HiveWorkspace final : public hive::ui::Window {
                 hive::input::setEnabled(enabled);
                 hive::notify("Input Monitor", enabled ? "Enabled." : "Disabled.");
             }, true);
-        pageButton("SET SESSION GOAL", {m_contentWidth * .70f, rowY},
-            [this](geode::Button*) { cycleGoal(); });
+        pageButton("GOAL CENTER", {m_contentWidth * .70f, rowY},
+            [](geode::Button*) { hive::session::openGoalManager(); });
         pageButton("PERFORMANCE HUD", {m_contentWidth * .29f, rowY - 52.f},
             [this](geode::Button*) { togglePerformance(); });
         pageButton("CREATOR NOTES", {m_contentWidth * .70f, rowY - 52.f},
             [](geode::Button*) { hive::creator::openEditor(); });
+        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .29f, rowY - 104.f},
+            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 184.f);
+        pageButton("FEATURE SUITE", {m_contentWidth * .70f, rowY - 104.f},
+            [](geode::Button*) { hive::features::open(); }, false, 184.f);
 
         hive::ui::label(m_page,
             "A focused desktop-style control center for your sessions and editor work.",
@@ -235,6 +242,8 @@ class HiveWorkspace final : public hive::ui::Window {
             "DEATHS", hasLevel ? fmt::format("{}", stats.deaths) : "--",
             "recorded failed runs");
 
+        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .5f, 142.f},
+            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, true, 220.f);
         const float y = 78.f;
         pageButton(hive::input::isEnabled() ? "INPUT MONITOR ON" : "INPUT MONITOR OFF",
             {m_contentWidth * .27f, y},
@@ -366,7 +375,17 @@ class HiveWorkspace final : public hive::ui::Window {
         card(m_page, {40.f + width * 1.5f, top - 96.f}, {width, 82.f},
             "LEVEL COMPLETIONS", fmt::format("{}", stats.completions),
             "for the last selected level");
-        pageButton("RESET INPUT STATISTICS", {m_contentWidth * .5f, 50.f},
+        pageButton(hive::session::milestoneAlertsEnabled() ? "MILESTONE ALERTS ON" : "MILESTONE ALERTS OFF",
+            {m_contentWidth * .30f, 50.f},
+            [this](geode::Button*) {
+                const bool next = !hive::session::milestoneAlertsEnabled();
+                hive::session::setMilestoneAlertsEnabled(next);
+                notify("Milestone alerts", next ? "Enabled." : "Disabled.");
+                changePage(m_pageIndex);
+            }, false, 190.f);
+        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .70f, 50.f},
+            [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 190.f);
+        pageButton("RESET INPUT STATISTICS", {m_contentWidth * .5f, 16.f},
             [this](geode::Button*) {
                 hive::input::resetLifetimeStats();
                 saveInt(goalProgressKey, 0);
@@ -447,7 +466,10 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
 
         auto button = hive::ui::button(this, "HIVE", {92.f, 42.f}, {78.f, 42.f},
             [](geode::Button*) {
-                if (auto popup = HiveWorkspace::create()) popup->show();
+                if (auto popup = HiveWorkspace::create()) {
+                    popup->setID("hive-utilities-workspace"_spr);
+                    popup->show();
+                }
             }, true);
         if (button) {
             button->setID("hive-utilities-launcher"_spr);
@@ -456,3 +478,53 @@ class $modify(HiveUtilitiesMenuLayer, MenuLayer) {
         return true;
     }
 };
+
+
+$on_game(Loaded) {
+    listenForKeybindSettingPresses("open-workspace",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (!down || repeat) return;
+            auto scene = CCDirector::sharedDirector()->getRunningScene();
+            if (!scene) return;
+            if (auto existing = scene->getChildByID("hive-utilities-workspace"_spr)) {
+                static_cast<hive::ui::Window*>(existing)->close();
+                return;
+            }
+            if (auto popup = HiveWorkspace::create()) {
+                popup->setID("hive-utilities-workspace"_spr);
+                popup->show();
+            }
+        });
+
+    listenForKeybindSettingPresses("toggle-input-monitor",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::input::setEnabled(!hive::input::isEnabled());
+        });
+
+    listenForKeybindSettingPresses("toggle-performance-hud",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::performance::setEnabled(!hive::performance::isEnabled());
+        });
+
+    listenForKeybindSettingPresses("toggle-session-hud",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) {
+                hive::features::setSessionHudEnabled(!hive::features::sessionHudEnabled());
+            }
+        });
+
+    listenForKeybindSettingPresses("open-creator-notes",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::creator::openEditor();
+        });
+
+    listenForKeybindSettingPresses("open-attempt-analyzer",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::session::openAttemptAnalyzer();
+        });
+
+    listenForKeybindSettingPresses("open-goal-center",
+        [](Keybind const&, bool down, bool repeat, double) {
+            if (down && !repeat) hive::session::openGoalManager();
+        });
+}
