@@ -223,6 +223,8 @@ class HiveWorkspace final : public hive::ui::Window {
             }, false, 184.f);
         pageButton("VIEW PROGRESS BOOKMARKS", {m_contentWidth * .70f, rowY - 156.f},
             [](geode::Button*) { hive::progress::openBookmarks(); }, false, 184.f);
+        pageButton("RHYTHM ANALYZER", {m_contentWidth * .5f, rowY - 208.f},
+            [](geode::Button*) { hive::input::openRhythmAnalyzer(); }, true, 220.f);
 
         hive::ui::label(m_page,
             "A focused desktop-style control center for your sessions and editor work.",
@@ -251,8 +253,10 @@ class HiveWorkspace final : public hive::ui::Window {
             "DEATHS", hasLevel ? fmt::format("{}", stats.deaths) : "--",
             "recorded failed runs");
 
-        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .5f, 142.f},
+        pageButton("ATTEMPT ANALYZER", {m_contentWidth * .5f, 158.f},
             [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, true, 220.f);
+        pageButton("INPUT RHYTHM ANALYZER", {m_contentWidth * .5f, 116.f},
+            [](geode::Button*) { hive::input::openRhythmAnalyzer(); }, false, 220.f);
         const float y = 78.f;
         pageButton(hive::input::isEnabled() ? "INPUT MONITOR ON" : "INPUT MONITOR OFF",
             {m_contentWidth * .27f, y},

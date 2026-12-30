@@ -12,6 +12,7 @@
 #include <cmath>
 #include <deque>
 #include <functional>
+#include <numeric>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,6 +50,7 @@ namespace {
     bool inputHistoryLoaded = false;
     std::chrono::steady_clock::time_point lastAnyPress{};
     float lastInputGap = 0.f;
+    std::deque<float> recentInputGaps;
     PlayLayer* activePlayLayer = nullptr;
     class InputMonitorHUD;
     InputMonitorHUD* activeHud = nullptr;
@@ -63,6 +65,7 @@ namespace {
         recentPlayerPresses = {};
         lastAnyPress = {};
         lastInputGap = 0.f;
+        recentInputGaps.clear();
     }
 
     int cpsNow() {
@@ -140,6 +143,11 @@ namespace {
             recentPlayerPresses[player].push_back(now);
             if (lastAnyPress.time_since_epoch().count() != 0) {
                 lastInputGap = std::chrono::duration<float, std::milli>(now - lastAnyPress).count();
+                if (std::isfinite(lastInputGap) && lastInputGap >= 1.f
+                    && lastInputGap <= 10000.f) {
+                    recentInputGaps.push_back(lastInputGap);
+                    if (recentInputGaps.size() > 60) recentInputGaps.pop_front();
+                }
             }
             lastAnyPress = now;
 
@@ -804,6 +812,35 @@ float lastInputGapMs() {
     return lastInputGap;
 }
 
+RhythmStats rhythmStats() {
+    RhythmStats result;
+    result.recentGaps.assign(recentInputGaps.begin(), recentInputGaps.end());
+    result.samples = static_cast<int>(result.recentGaps.size());
+    if (result.recentGaps.empty()) return result;
+
+    auto sorted = result.recentGaps;
+    std::sort(sorted.begin(), sorted.end());
+    const float total = std::accumulate(sorted.begin(), sorted.end(), 0.f);
+    result.averageGapMs = total / static_cast<float>(sorted.size());
+    result.fastestGapMs = sorted.front();
+    result.slowestGapMs = sorted.back();
+    const size_t middle = sorted.size() / 2;
+    result.medianGapMs = sorted.size() % 2
+        ? sorted[middle]
+        : (sorted[middle - 1] + sorted[middle]) * .5f;
+
+    float squared = 0.f;
+    for (float value : sorted) {
+        const float delta = value - result.averageGapMs;
+        squared += delta * delta;
+    }
+    result.deviationMs = std::sqrt(squared / static_cast<float>(sorted.size()));
+    result.consistencyPercent = result.averageGapMs > 0.f
+        ? std::clamp(100.f - (result.deviationMs / result.averageGapMs) * 100.f, 0.f, 100.f)
+        : 0.f;
+    return result;
+}
+
 std::vector<std::string> inputHistory() {
     return loadHistoryVector();
 }
@@ -826,6 +863,7 @@ void resetLifetimeStats() {
     recentPlayerPresses = {};
     lastAnyPress = {};
     lastInputGap = 0.f;
+    recentInputGaps.clear();
     pressedInputs = {};
 }
 

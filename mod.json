@@ -6,9 +6,9 @@
   },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.4.0",
+  "version": "v3.5.0",
   "developer": "HiveDot",
-  "description": "A custom utility workspace with configurable shortcuts, session goals, progress bookmarks, attempt reports, performance tools and creator workflows.",
+  "description": "A custom utility workspace with input rhythm analysis, configurable shortcuts, session goals, progress bookmarks, attempt reports, performance tools and creator workflows.",
   "tags": [
     "utility",
     "interface",
@@ -88,6 +88,17 @@
       "name": "Open Progress Bookmarks",
       "description": "Open the saved progress points for the current level.",
       "default": "Ctrl+Shift+P",
+      "category": "gameplay"
+    },
+    "input-analysis-title": {
+      "type": "title",
+      "name": "Input analysis"
+    },
+    "open-rhythm-analyzer": {
+      "type": "keybind",
+      "name": "Open Input Rhythm Analyzer",
+      "description": "Analyze input intervals, median gap, consistency and recent cadence.",
+      "default": "Ctrl+Shift+R",
       "category": "gameplay"
     }
   }

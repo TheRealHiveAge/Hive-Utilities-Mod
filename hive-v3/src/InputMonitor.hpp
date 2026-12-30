@@ -4,6 +4,18 @@
 #include <vector>
 
 namespace hive::input {
+    struct RhythmStats {
+        int samples = 0;
+        float averageGapMs = 0.f;
+        float medianGapMs = 0.f;
+        float fastestGapMs = 0.f;
+        float slowestGapMs = 0.f;
+        float deviationMs = 0.f;
+        float consistencyPercent = 0.f;
+        std::vector<float> recentGaps;
+    };
+    RhythmStats rhythmStats();
+    void openRhythmAnalyzer();
     bool isEnabled();
     void setEnabled(bool enabled);
     bool isPlatformerMode();
