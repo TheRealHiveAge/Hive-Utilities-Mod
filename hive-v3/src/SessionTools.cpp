@@ -267,7 +267,7 @@ namespace {
                     ? fmt::format("{}%", metrics[i].value)
                     : std::to_string(metrics[i].value);
                 addValue(panel, value, {11.f, 25.f}, 20.f,
-                    i == 1 ? hive::ui::accent() : ccc3(243, 246, 255));
+                    i == 1 ? ccc3(hive::ui::accent().r, hive::ui::accent().g, hive::ui::accent().b) : ccc3(243, 246, 255));
             }
 
             addValue(m_mainLayer, "RECENT OUTCOMES  |  OLDEST TO NEWEST",
@@ -367,17 +367,12 @@ namespace hive::session {
         const auto screen = CCDirector::sharedDirector()->getWinSize();
         banner->setAnchorPoint({.5f, .5f});
         banner->setPosition({screen.width * .5f, screen.height - 72.f});
-        banner->setOpacity(0);
         banner->setScale(.94f);
         parent->addChild(banner, 10020);
-        banner->runAction(CCSpawn::create(
-            CCFadeIn::create(.16f),
-            CCEaseBackOut::create(CCScaleTo::create(.20f, 1.f)),
-            nullptr
-        ));
+        banner->runAction(CCEaseBackOut::create(CCScaleTo::create(.20f, 1.f)));
         banner->runAction(CCSequence::create(
             CCDelayTime::create(2.0f),
-            CCFadeOut::create(.24f),
+            CCEaseSineIn::create(CCMoveBy::create(.20f, {0.f, 12.f})),
             CCCallFunc::create(banner, callfunc_selector(MilestoneBanner::dismiss)),
             nullptr
         ));
