@@ -1,4 +1,4 @@
-# Hive Utilities v3.3.0
+# Hive Utilities v3.4.0
 
 A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 6.2.0**.
 
@@ -17,6 +17,8 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 - **FPS & Performance Monitor:** current FPS, rolling average, minimum FPS, frame time and instability warnings.
 - **Attempt Analyzer:** attempts, deaths, completions, best progress, average progress and recent outcome history.
 - **Session Goal Center:** editable jump-input targets, progress bar, quick presets and milestone-alert control.
+- **Progress Bookmarks:** save up to 30 progress points per level and inspect the latest 12 in a visual history window.
+- **CSV Reports:** export per-level summaries, recent outcomes and bookmarks to the mod's own save directory.
 - **Progress Milestones:** animated in-game banners at 25%, 50%, 75%, 90% and 100% progress.
 - **Attempt Analyzer:** recent-outcome bar chart, median, recent-five average, range and per-level statistics.
 - **Creator Notes:** per-level notes, tasks, checkpoints and change history.
@@ -29,7 +31,7 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 - **Geode SDK / Loader 6.2.0** — build SDK and runtime platform.
 - **Node IDs (\`geode.node-ids >= v1.25.1\`)** — required by the pause-layer hook, which uses stable node IDs to attach the custom HUD editor entry without relying on child indices.
 
-All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. Hotkeys use Geode's built-in keybind settings and event API, so no separate keybind dependency is required.
+All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. Hotkeys use Geode's built-in keybind settings and event API, so no separate keybind dependency is required. CSV reports use Geode's cross-platform file API and stay inside the mod-specific save folder.
 
 ## Audio safety
 
