@@ -7,6 +7,7 @@
 #include "CreatorNotes.hpp"
 #include "FeatureSuite.hpp"
 #include "SessionTools.hpp"
+#include "ProgressTools.hpp"
 #include <Geode/loader/GameEvent.hpp>
 #include <Geode/loader/SettingV3.hpp>
 
@@ -214,6 +215,14 @@ class HiveWorkspace final : public hive::ui::Window {
             [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 184.f);
         pageButton("FEATURE SUITE", {m_contentWidth * .70f, rowY - 104.f},
             [](geode::Button*) { hive::features::open(); }, false, 184.f);
+        pageButton("SAVE PROGRESS BOOKMARK", {m_contentWidth * .29f, rowY - 156.f},
+            [](geode::Button*) {
+                const bool saved = hive::progress::saveBookmark();
+                hive::notify("Progress bookmark",
+                    saved ? "Current progress saved." : "No new progress point to save.");
+            }, false, 184.f);
+        pageButton("VIEW PROGRESS BOOKMARKS", {m_contentWidth * .70f, rowY - 156.f},
+            [](geode::Button*) { hive::progress::openBookmarks(); }, false, 184.f);
 
         hive::ui::label(m_page,
             "A focused desktop-style control center for your sessions and editor work.",
@@ -385,13 +394,20 @@ class HiveWorkspace final : public hive::ui::Window {
             }, false, 190.f);
         pageButton("ATTEMPT ANALYZER", {m_contentWidth * .70f, 50.f},
             [](geode::Button*) { hive::session::openAttemptAnalyzer(); }, false, 190.f);
-        pageButton("RESET INPUT STATISTICS", {m_contentWidth * .5f, 16.f},
+        pageButton("RESET INPUT STATISTICS", {m_contentWidth * .30f, 16.f},
             [this](geode::Button*) {
                 hive::input::resetLifetimeStats();
                 saveInt(goalProgressKey, 0);
                 notify("Analytics", "Saved input totals and goal progress reset.");
                 changePage(m_pageIndex);
-            }, false, 230.f);
+            }, false, 190.f);
+        pageButton("EXPORT CSV REPORT", {m_contentWidth * .70f, 16.f},
+            [](geode::Button*) {
+                const auto path = hive::progress::exportReport();
+                hive::notify("Attempt report", path.empty()
+                    ? "Export failed. Check the Geode log."
+                    : fmt::format("Saved to {}", path));
+            }, true, 190.f);
     }
 
     void buildFeatures() {
