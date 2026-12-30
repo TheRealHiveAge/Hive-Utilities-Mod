@@ -6,9 +6,9 @@
   },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.9.0",
+  "version": "v3.10.0",
   "developer": "HiveDot",
-  "description": "A custom utility workspace with per-player input breakdown, frame-time analytics, rhythm and hold analysis, configurable shortcuts, session goals, progress bookmarks and creator workflows.",
+  "description": "A local-first utility workspace with unified session export, input and performance analytics, configurable shortcuts, session goals, progress bookmarks and creator workflows.",
   "tags": [
     "utility",
     "interface",

@@ -414,7 +414,7 @@ class HiveWorkspace final : public hive::ui::Window {
         pageButton("EXPORT CSV REPORT", {m_contentWidth * .70f, 16.f},
             [](geode::Button*) {
                 const auto path = hive::progress::exportReport();
-                hive::notify("Attempt report", path.empty()
+                hive::notify("Session report", path.empty()
                     ? "Export failed. Check the Geode log."
                     : fmt::format("Saved to {}", path));
             }, true, 190.f);

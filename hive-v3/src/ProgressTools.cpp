@@ -1,6 +1,7 @@
 #include "ProgressTools.hpp"
 
 #include "GameplayTools.hpp"
+#include "InputMonitor.hpp"
 #include "ModernUI.hpp"
 
 #include <Geode/Geode.hpp>
@@ -80,10 +81,10 @@ namespace {
             const float height = std::clamp(screen.height * .48f, 250.f, 330.f);
             if (!Window::init(width, height)) return false;
 
-            setTitle("ATTEMPT REPORT");
+            setTitle("SESSION ANALYTICS REPORT");
             const bool success = !path.empty();
             hive::ui::label(m_mainLayer,
-                success ? "CSV report exported successfully." : "Could not export the CSV report.",
+                success ? "Session analytics exported successfully." : "Could not export the session report.",
                 {width * .5f, height - 96.f}, 14.f,
                 success ? ccc3(140, 225, 190) : ccc3(255, 145, 145),
                 {.5f, .5f}, width - 50.f);
@@ -258,11 +259,15 @@ namespace hive::progress {
         const auto stats = hive::attempts::currentStats();
         const auto values = bookmarks();
         const auto outcomes = stats.recentProgress;
+        const auto frame = hive::performance::frameStats();
+        const auto rhythm = hive::input::rhythmStats();
+        const auto holds = hive::input::holdStats();
+        const auto input = hive::input::breakdownStats();
         const int levelId = currentLevelId();
         const auto name = currentLevelName();
 
         std::string csv =
-            "record_type,level_id,level_name,attempts,deaths,completions,best_progress,average_progress,sequence,progress\r\n";
+            "record_type,level_id,level_name,metric_1,metric_2,metric_3,metric_4,metric_5,sequence,value\r\n";
         auto addRow = [&csv](std::vector<std::string> const& fields) {
             for (size_t i = 0; i < fields.size(); ++i) {
                 if (i) csv.push_back(',');
@@ -276,6 +281,55 @@ namespace hive::progress {
             std::to_string(stats.completions), std::to_string(stats.bestProgress),
             std::to_string(stats.averageProgress), "", ""});
 
+        addRow({"frame_summary", std::to_string(levelId), name,
+            std::to_string(frame.samples), fmt::format("{:.2f}", frame.averageFps),
+            fmt::format("{:.3f}", frame.averageMs), fmt::format("{:.3f}", frame.p95Ms),
+            fmt::format("{:.3f}", frame.p99Ms), "spikes_33ms",
+            std::to_string(frame.spikes)});
+        addRow({"frame_spikes", std::to_string(levelId), name,
+            std::to_string(frame.spikes), std::to_string(frame.severeSpikes),
+            fmt::format("{:.3f}", frame.maximumMs), fmt::format("{:.3f}", frame.minimumMs),
+            fmt::format("{:.3f}", frame.medianMs), "", ""});
+
+        addRow({"rhythm_summary", std::to_string(levelId), name,
+            std::to_string(rhythm.samples), fmt::format("{:.3f}", rhythm.averageGapMs),
+            fmt::format("{:.3f}", rhythm.medianGapMs), fmt::format("{:.3f}", rhythm.deviationMs),
+            fmt::format("{:.2f}", rhythm.consistencyPercent), "", ""});
+        for (size_t i = 0; i < rhythm.recentGaps.size(); ++i) {
+            addRow({"rhythm_sample", std::to_string(levelId), name, "", "", "", "", "",
+                std::to_string(i + 1), fmt::format("{:.3f}", rhythm.recentGaps[i])});
+        }
+
+        addRow({"hold_summary", std::to_string(levelId), name,
+            std::to_string(holds.samples), fmt::format("{:.3f}", holds.averageMs),
+            fmt::format("{:.3f}", holds.medianMs), fmt::format("{:.3f}", holds.shortestMs),
+            fmt::format("{:.3f}", holds.longestMs), "stddev_ms",
+            fmt::format("{:.3f}", holds.deviationMs)});
+        for (size_t i = 0; i < holds.recentDurations.size(); ++i) {
+            addRow({"hold_sample", std::to_string(levelId), name, "", "", "", "", "",
+                std::to_string(i + 1), fmt::format("{:.3f}", holds.recentDurations[i])});
+        }
+
+        const int p1 = input.pressCounts[0][0] + input.pressCounts[0][1] + input.pressCounts[0][2];
+        const int p2 = input.pressCounts[1][0] + input.pressCounts[1][1] + input.pressCounts[1][2];
+        addRow({"input_summary", std::to_string(levelId), name,
+            std::to_string(input.totalPresses), std::to_string(input.totalReleases),
+            std::to_string(p1), std::to_string(p2), "", "", ""});
+        static constexpr const char* playerNames[] = {"P1", "P2"};
+        static constexpr const char* actionNames[] = {"Jump", "Left", "Right"};
+        for (int player = 0; player < 2; ++player) {
+            for (int action = 0; action < 3; ++action) {
+                addRow({"input_action", std::to_string(levelId), name,
+                    playerNames[player], actionNames[action],
+                    std::to_string(input.pressCounts[player][action]),
+                    std::to_string(input.releaseCounts[player][action]), "", "", ""});
+            }
+        }
+
+        for (size_t i = 0; i < frame.recentFrameTimesMs.size(); ++i) {
+            addRow({"frame_sample", std::to_string(levelId), name, "", "", "", "", "",
+                std::to_string(i + 1), fmt::format("{:.3f}", frame.recentFrameTimesMs[i])});
+        }
         for (size_t i = 0; i < outcomes.size(); ++i) {
             addRow({"outcome", std::to_string(levelId), name, "", "", "", "", "",
                 std::to_string(i + 1), std::to_string(outcomes[i])});
@@ -291,12 +345,12 @@ namespace hive::progress {
             return {};
         }
 
-        const auto path = directory / fmt::format("hive-attempt-report-{}.csv", levelId);
+        const auto path = directory / fmt::format("hive-session-report-{}.csv", levelId);
         if (auto result = geode::utils::file::writeStringSafe(path, csv); !result) {
             log::error("Could not write attempt report: {}", result.unwrapErr());
             return {};
         }
-        log::info("Attempt report exported to {}", path.string());
+        log::info("Session report exported to {}", path.string());
         return path.string();
     }
 }
