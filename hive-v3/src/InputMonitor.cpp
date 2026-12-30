@@ -51,6 +51,8 @@ namespace {
     std::chrono::steady_clock::time_point lastAnyPress{};
     float lastInputGap = 0.f;
     std::deque<float> recentInputGaps;
+    std::array<std::array<std::chrono::steady_clock::time_point, InputCount>, 2> inputDownAt{};
+    std::deque<float> recentHoldDurations;
     PlayLayer* activePlayLayer = nullptr;
     class InputMonitorHUD;
     InputMonitorHUD* activeHud = nullptr;
@@ -66,6 +68,8 @@ namespace {
         lastAnyPress = {};
         lastInputGap = 0.f;
         recentInputGaps.clear();
+        inputDownAt = {};
+        recentHoldDurations.clear();
     }
 
     int cpsNow() {
@@ -139,6 +143,7 @@ namespace {
         if (down) {
             ++totalPresses;
             const auto now = std::chrono::steady_clock::now();
+            inputDownAt[player][input] = now;
             recentPresses.push_back(now);
             recentPlayerPresses[player].push_back(now);
             if (lastAnyPress.time_since_epoch().count() != 0) {
@@ -173,6 +178,17 @@ namespace {
             }
         } else {
             ++totalReleases;
+            const auto started = inputDownAt[player][input];
+            if (started.time_since_epoch().count() != 0) {
+                const float heldMs = std::chrono::duration<float, std::milli>(
+                    std::chrono::steady_clock::now() - started
+                ).count();
+                if (std::isfinite(heldMs) && heldMs >= 1.f && heldMs <= 30000.f) {
+                    recentHoldDurations.push_back(heldMs);
+                    if (recentHoldDurations.size() > 80) recentHoldDurations.pop_front();
+                }
+                inputDownAt[player][input] = {};
+            }
         }
         rememberInputEvent(player, input, down);
     }
@@ -841,6 +857,32 @@ RhythmStats rhythmStats() {
     return result;
 }
 
+HoldStats holdStats() {
+    HoldStats result;
+    result.recentDurations.assign(recentHoldDurations.begin(), recentHoldDurations.end());
+    result.samples = static_cast<int>(result.recentDurations.size());
+    if (result.recentDurations.empty()) return result;
+
+    auto sorted = result.recentDurations;
+    std::sort(sorted.begin(), sorted.end());
+    result.averageMs = std::accumulate(sorted.begin(), sorted.end(), 0.f)
+        / static_cast<float>(sorted.size());
+    result.shortestMs = sorted.front();
+    result.longestMs = sorted.back();
+    const size_t middle = sorted.size() / 2;
+    result.medianMs = sorted.size() % 2
+        ? sorted[middle]
+        : (sorted[middle - 1] + sorted[middle]) * .5f;
+
+    float squared = 0.f;
+    for (float value : sorted) {
+        const float delta = value - result.averageMs;
+        squared += delta * delta;
+    }
+    result.deviationMs = std::sqrt(squared / static_cast<float>(sorted.size()));
+    return result;
+}
+
 std::vector<std::string> inputHistory() {
     return loadHistoryVector();
 }
@@ -864,6 +906,8 @@ void resetLifetimeStats() {
     lastAnyPress = {};
     lastInputGap = 0.f;
     recentInputGaps.clear();
+    inputDownAt = {};
+    recentHoldDurations.clear();
     pressedInputs = {};
 }
 

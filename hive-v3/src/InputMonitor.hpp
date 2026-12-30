@@ -15,6 +15,17 @@ namespace hive::input {
         std::vector<float> recentGaps;
     };
     RhythmStats rhythmStats();
+    struct HoldStats {
+        int samples = 0;
+        float averageMs = 0.f;
+        float medianMs = 0.f;
+        float shortestMs = 0.f;
+        float longestMs = 0.f;
+        float deviationMs = 0.f;
+        std::vector<float> recentDurations;
+    };
+    HoldStats holdStats();
+    void openHoldAnalyzer();
     void openRhythmAnalyzer();
     bool isEnabled();
     void setEnabled(bool enabled);

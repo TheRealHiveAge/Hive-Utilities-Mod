@@ -1,4 +1,4 @@
-# Hive Utilities v3.6.0
+# Hive Utilities v3.7.0
 
 A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 6.2.0**.
 
@@ -15,6 +15,7 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 
 - **Input Monitor Pro:** Classic and Platformer input states, P1/P2, press/release totals, rolling CPS, input history, personal records and an editable HUD.
 - **Input Rhythm Analyzer:** average/median input gap, fastest/slowest intervals, standard deviation, a consistency score and a live chart of the latest 32 intervals.
+- **Input Hold Analyzer:** press-to-release durations with average, median, shortest/longest, standard deviation and a chart of recent hold lengths.
 - **Geode-native typography:** Creator Notes use the Geode Loader's own bitmap font, with no Geometry Dash font asset.
 - **FPS & Performance Monitor:** current FPS, rolling average, minimum FPS, frame time and instability warnings.
 - **Attempt Analyzer:** attempts, deaths, completions, best progress, average progress and recent outcome history.
@@ -33,7 +34,7 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 - **Geode SDK / Loader 6.2.0** — build SDK and runtime platform.
 - **Node IDs (\`geode.node-ids >= v1.25.1\`)** — required by the pause-layer hook, which uses stable node IDs to attach the custom HUD editor entry without relying on child indices.
 
-All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. Hotkeys use Geode's built-in keybind settings and event API, so no separate keybind dependency is required. CSV reports use Geode's cross-platform file API and stay inside the mod-specific save folder.
+All visual controls use the Geode SDK's built-in \`geode::ui::Button\` API and Cocos2d nodes. Hotkeys use Geode's built-in keybind settings and event API, so no separate keybind dependency is required. Input hold timings are measured locally from existing press/release events; samples are not uploaded. CSV reports use Geode's cross-platform file API and stay inside the mod-specific save folder.
 
 ## Audio safety
 
