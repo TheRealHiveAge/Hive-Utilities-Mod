@@ -342,7 +342,7 @@ namespace {
             hive::ui::panel(m_mainLayer, {width - 50.f, 116.f},
                 {width * .5f, height - 125.f}, hive::ui::colors::card);
             m_notesInput = geode::TextInput::createMultiline(
-                {width - 50.f, 116.f}, "Write notes for this level...", "chatFont.fnt"
+                {width - 50.f, 116.f}, "Write notes for this level...", "geode.loader/mdFont.fnt"
             );
             if (m_notesInput) {
                 m_notesInput->hideBG();
@@ -373,7 +373,7 @@ namespace {
 
             hive::ui::panel(m_mainLayer, {width - 160.f, 36.f},
                 {width * .39f, height - 249.f}, hive::ui::colors::card);
-            m_taskInput = geode::TextInput::create(width - 160.f, "Add a task...", "chatFont.fnt");
+            m_taskInput = geode::TextInput::create(width - 160.f, "Add a task...", "geode.loader/mdFont.fnt");
             if (m_taskInput) {
                 m_taskInput->hideBG();
                 m_taskInput->setTextColor(ccc4(235, 241, 250, 255));

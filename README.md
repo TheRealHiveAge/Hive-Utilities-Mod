@@ -1,4 +1,4 @@
-# Hive Utilities v3.5.0
+# Hive Utilities v3.6.0
 
 A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 6.2.0**.
 
@@ -8,13 +8,14 @@ A redesigned, local-first Geometry Dash utility workspace targeting **Geode SDK 
 - Dark graphite surfaces, violet accent (Obsidian) and cyan accent (Arctic).
 - System-font labels, custom panels and buttons drawn at runtime.
 - Animated window entrance, page transitions, card reveals and interactive button feedback.
-- The redesigned workspace and gameplay HUDs use custom-drawn panels and system-font labels rather than Geometry Dash menu textures. Creator Notes' multiline editor still uses the bitmap font required by Geode's current TextInput API.
+- The redesigned workspace, gameplay HUDs and Creator Notes use custom-drawn controls and the Geode Loader's bundled `mdFont` resource. The Creator Notes fields no longer reference Geometry Dash's `chatFont.fnt`.
 - The main launcher is a custom Geode button attached to \`MenuLayer\`.
 
 ## Gameplay and creator tools
 
 - **Input Monitor Pro:** Classic and Platformer input states, P1/P2, press/release totals, rolling CPS, input history, personal records and an editable HUD.
 - **Input Rhythm Analyzer:** average/median input gap, fastest/slowest intervals, standard deviation, a consistency score and a live chart of the latest 32 intervals.
+- **Geode-native typography:** Creator Notes use the Geode Loader's own bitmap font, with no Geometry Dash font asset.
 - **FPS & Performance Monitor:** current FPS, rolling average, minimum FPS, frame time and instability warnings.
 - **Attempt Analyzer:** attempts, deaths, completions, best progress, average progress and recent outcome history.
 - **Session Goal Center:** editable jump-input targets, progress bar, quick presets and milestone-alert control.

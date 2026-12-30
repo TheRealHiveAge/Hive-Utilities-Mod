@@ -6,9 +6,9 @@
   },
   "id": "local.geode-mods-workspace",
   "name": "Hive's Utilities",
-  "version": "v3.5.0",
+  "version": "v3.6.0",
   "developer": "HiveDot",
-  "description": "A custom utility workspace with input rhythm analysis, configurable shortcuts, session goals, progress bookmarks, attempt reports, performance tools and creator workflows.",
+  "description": "A custom utility workspace with Geode-native typography, input rhythm analysis, configurable shortcuts, session goals, progress bookmarks, attempt reports and creator workflows.",
   "tags": [
     "utility",
     "interface",
