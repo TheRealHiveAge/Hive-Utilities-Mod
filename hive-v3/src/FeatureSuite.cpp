@@ -133,6 +133,7 @@ namespace {
             m_background = CCLayerColor::create(ccc4(19, 25, 38, 242),
                 getContentSize().width, getContentSize().height);
             if (m_background) {
+                m_background->ignoreAnchorPointForPosition(false);
                 m_background->setAnchorPoint({0.f, 0.f});
                 m_background->setPosition({0.f, 0.f});
                 m_background->setColor(ccc3(18, 23, 31));

@@ -56,12 +56,14 @@ namespace {
                 ccc4(18, 25, 39, 245), 310.f, 56.f
             );
             if (!background) return false;
+            background->ignoreAnchorPointForPosition(false);
             background->setAnchorPoint({0.f, 0.f});
             background->setPosition({0.f, 0.f});
             addChild(background);
 
             auto accent = CCLayerColor::create(hive::ui::accent(), 4.f, 56.f);
             if (accent) {
+                accent->ignoreAnchorPointForPosition(false);
                 accent->setAnchorPoint({0.f, 0.f});
                 accent->setPosition({0.f, 0.f});
                 addChild(accent, 1);
@@ -169,6 +171,7 @@ namespace {
                 ccc4(51, 64, 84, 255), m_barWidth, 10.f
             );
             if (m_progressRail) {
+                m_progressRail->ignoreAnchorPointForPosition(false);
                 m_progressRail->setAnchorPoint({0.f, .5f});
                 m_progressRail->setPosition({56.f, barY});
                 m_mainLayer->addChild(m_progressRail);
@@ -178,6 +181,7 @@ namespace {
                 hive::ui::accent(), m_barWidth, 10.f
             );
             if (m_progressFill) {
+                m_progressFill->ignoreAnchorPointForPosition(false);
                 m_progressFill->setAnchorPoint({0.f, .5f});
                 m_progressFill->setPosition({56.f, barY});
                 m_mainLayer->addChild(m_progressFill, 1);
@@ -287,6 +291,7 @@ namespace {
                     ccc4(48, 60, 80, 255), chartWidth, 8.f
                 );
                 if (rail) {
+                    rail->ignoreAnchorPointForPosition(false);
                     rail->setAnchorPoint({0.f, .5f});
                     rail->setPosition({63.f, y});
                     m_mainLayer->addChild(rail);
@@ -295,6 +300,7 @@ namespace {
                     hive::ui::accent(), std::max(2.f, chartWidth * progress / 100.f), 8.f
                 );
                 if (fill) {
+                    fill->ignoreAnchorPointForPosition(false);
                     fill->setAnchorPoint({0.f, .5f});
                     fill->setPosition({63.f, y});
                     m_mainLayer->addChild(fill, 1);

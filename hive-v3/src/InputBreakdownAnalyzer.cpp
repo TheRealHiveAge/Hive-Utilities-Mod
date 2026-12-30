@@ -67,6 +67,7 @@ namespace {
                     ccc4(49, 61, 80, 255), barWidth, 7.f
                 );
                 if (rail) {
+                    rail->ignoreAnchorPointForPosition(false);
                     rail->setAnchorPoint({0.f, .5f});
                     rail->setPosition({x, y - 2.f});
                     m_mainLayer->addChild(rail);
@@ -79,6 +80,7 @@ namespace {
                         std::max(2.f, barWidth * ratio), 7.f
                     );
                     if (fill) {
+                        fill->ignoreAnchorPointForPosition(false);
                         fill->setAnchorPoint({0.f, .5f});
                         fill->setPosition({x, y - 2.f});
                         m_mainLayer->addChild(fill, 1);

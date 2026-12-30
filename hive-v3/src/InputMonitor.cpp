@@ -315,6 +315,7 @@ namespace {
 
             background = CCLayerColor::create(ccc4(19, 25, 38, 242), width, height);
             if (!background) return false;
+            background->ignoreAnchorPointForPosition(false);
             background->setAnchorPoint({0.f, 0.f});
             background->setPosition({0.f, 0.f});
             background->setColor(ccc3(30, 34, 42));

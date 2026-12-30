@@ -139,6 +139,7 @@ namespace {
                     ccc4(48, 60, 80, 255), railWidth, 8.f
                 );
                 if (rail) {
+                    rail->ignoreAnchorPointForPosition(false);
                     rail->setAnchorPoint({0.f, .5f});
                     rail->setPosition({32.f, y});
                     m_rows->addChild(rail);
@@ -150,6 +151,7 @@ namespace {
                     8.f
                 );
                 if (fill) {
+                    fill->ignoreAnchorPointForPosition(false);
                     fill->setAnchorPoint({0.f, .5f});
                     fill->setPosition({32.f, y});
                     m_rows->addChild(fill, 1);

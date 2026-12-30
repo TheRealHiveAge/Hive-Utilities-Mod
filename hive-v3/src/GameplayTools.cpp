@@ -116,6 +116,7 @@ namespace {
             if (m_background) {
                 m_background->setColor(ccc3(25, 29, 38));
                 m_background->setOpacity(205);
+                m_background->ignoreAnchorPointForPosition(false);
                 m_background->setAnchorPoint({.5f, .5f});
                 m_background->setPosition({
                     getContentSize().width * .5f,

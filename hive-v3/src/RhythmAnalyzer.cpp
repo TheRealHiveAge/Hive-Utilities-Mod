@@ -103,6 +103,7 @@ namespace {
                 ccc4(57, 69, 90, 255), chartWidth, 1.f
             );
             if (baseline) {
+                baseline->ignoreAnchorPointForPosition(false);
                 baseline->setAnchorPoint({0.f, .5f});
                 baseline->setPosition({chartLeft, chartBottom});
                 m_mainLayer->addChild(baseline);
@@ -135,6 +136,7 @@ namespace {
                         hive::ui::accent(), barWidth, barHeight
                     );
                     if (!bar) continue;
+                    bar->ignoreAnchorPointForPosition(false);
                     bar->setAnchorPoint({0.f, 0.f});
                     bar->setPosition({x, chartBottom + 1.f});
                     m_mainLayer->addChild(bar, 1);

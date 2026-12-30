@@ -2,6 +2,7 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Button.hpp>
+#include <Geode/ui/NineSlice.hpp>
 
 #include <algorithm>
 #include <string>
@@ -31,6 +32,19 @@ namespace hive::ui {
         return colors::violet;
     }
 
+    // Retangulo arredondado preenchendo o pai a partir de (0, 0).
+    inline void rounded(CCNode* parent, CCSize size, ccColor3B color, GLubyte opacity) {
+        auto box = geode::NineSlice::create("square02b_001.png");
+        if (!box) return;
+        box->setContentSize({size.width * 2.f, size.height * 2.f});
+        box->setScale(.5f);
+        box->setAnchorPoint({.5f, .5f});
+        box->setPosition({size.width * .5f, size.height * .5f});
+        box->setColor(color);
+        box->setOpacity(opacity);
+        parent->addChild(box, -1);
+    }
+
     inline CCLabelTTF* label(
         CCNode* parent,
         std::string const& value,
@@ -43,6 +57,7 @@ namespace hive::ui {
         if (!parent || value.empty()) return nullptr;
         auto result = CCLabelTTF::create(value.c_str(), "Arial", fontSize);
         if (!result) return nullptr;
+        result->ignoreAnchorPointForPosition(false);
         result->setAnchorPoint(anchor);
         result->setPosition(position);
         if (maxWidth > 0.f && result->getContentSize().width > maxWidth) {
@@ -63,6 +78,7 @@ namespace hive::ui {
         if (!parent) return nullptr;
         auto result = CCLayerColor::create(color, size.width, size.height);
         if (!result) return nullptr;
+        result->ignoreAnchorPointForPosition(false);
         result->setAnchorPoint({.5f, .5f});
         result->setPosition(position);
         parent->addChild(result, zOrder);
@@ -81,19 +97,7 @@ namespace hive::ui {
         node->setContentSize(size);
         node->setAnchorPoint({.5f, .5f});
         node->setPosition(center);
-        auto bg = CCLayerColor::create(color, size.width, size.height);
-        if (bg) {
-            // Panel children use a bottom-left origin. Fill the parent from (0, 0).
-            bg->setAnchorPoint({0.f, 0.f});
-            bg->setPosition({0.f, 0.f});
-            node->addChild(bg);
-        }
-        auto topLine = CCLayerColor::create(ccc4(255, 255, 255, 12), size.width, 1.f);
-        if (topLine) {
-            topLine->setAnchorPoint({0.f, 0.f});
-            topLine->setPosition({0.f, size.height - 1.f});
-            node->addChild(topLine, 1);
-        }
+        rounded(node, size, ccc3(255, 255, 255), 14);
         parent->addChild(node);
         return node;
     }
@@ -113,24 +117,7 @@ namespace hive::ui {
         face->setContentSize(size);
 
         const auto tint = accent();
-        const ccColor4B normal = primary
-            ? ccc4(tint.r, tint.g, tint.b, 255)
-            : colors::raised;
-        auto bg = CCLayerColor::create(normal, size.width, size.height);
-        if (!bg) return nullptr;
-        bg->setAnchorPoint({.5f, .5f});
-        bg->setPosition({size.width * .5f, size.height * .5f});
-        face->addChild(bg);
-
-        auto edge = CCLayerColor::create(
-            primary ? ccc4(255, 255, 255, 46) : ccc4(tint.r, tint.g, tint.b, 170),
-            compact ? 2.f : 3.f, size.height
-        );
-        if (edge) {
-            edge->setAnchorPoint({0.f, .5f});
-            edge->setPosition({0.f, size.height * .5f});
-            face->addChild(edge, 1);
-        }
+        rounded(face, size, primary ? ccc3(tint.r, tint.g, tint.b) : ccc3(255, 255, 255), primary ? 120 : 24);
 
         const auto textColor = primary ? ccc3(255, 255, 255) : ccc3(226, 234, 247);
         auto caption = CCLabelTTF::create(text.c_str(), "Arial", compact ? 12.f : 13.f);
@@ -211,45 +198,27 @@ namespace hive::ui {
                 colors::backdrop, screen.width, screen.height
             );
             if (!dimmer) return false;
+            dimmer->ignoreAnchorPointForPosition(false);
             dimmer->setAnchorPoint({0.f, 0.f});
             dimmer->setPosition({0.f, 0.f});
             m_dimmer = dimmer;
             addChild(dimmer, 0);
 
-            auto shadow = CCLayerColor::create(
-                ccc4(0, 0, 0, 100), m_windowWidth + 8.f, m_windowHeight + 8.f
-            );
-            if (shadow) {
-                shadow->setAnchorPoint({.5f, .5f});
-                shadow->setPosition({screen.width * .5f, screen.height * .5f});
-                addChild(shadow, 1);
-            }
-
             auto surface = CCLayerColor::create(
-                colors::surface, m_windowWidth, m_windowHeight
+                ccc4(0, 0, 0, 0), m_windowWidth, m_windowHeight
             );
             if (!surface) return false;
+            surface->ignoreAnchorPointForPosition(false);
             surface->setAnchorPoint({.5f, .5f});
             surface->setPosition({screen.width * .5f, screen.height * .5f});
             addChild(surface, 2);
             m_surface = surface;
 
-            auto header = CCLayerColor::create(
-                colors::raised, m_windowWidth, 54.f
-            );
-            if (header) {
-                header->setAnchorPoint({.5f, 1.f});
-                header->setPosition({m_windowWidth * .5f, m_windowHeight});
-                surface->addChild(header, 1);
-            }
-
-            auto accentLine = CCLayerColor::create(
-                accent(), m_windowWidth, 2.f
-            );
-            if (accentLine) {
-                accentLine->setAnchorPoint({.5f, 1.f});
-                accentLine->setPosition({m_windowWidth * .5f, m_windowHeight - 54.f});
-                surface->addChild(accentLine, 2);
+            rounded(surface, {m_windowWidth, m_windowHeight}, ccc3(18, 18, 24), 236);
+            auto divider = CCLayerColor::create(ccc4(255, 255, 255, 30), m_windowWidth - 24.f, 1.f);
+            if (divider) {
+                divider->setPosition({12.f, m_windowHeight - 54.f});
+                surface->addChild(divider, 2);
             }
 
             m_mainLayer = CCNode::create();
@@ -261,13 +230,8 @@ namespace hive::ui {
 
             dimmer->setOpacity(0);
             dimmer->runAction(CCFadeTo::create(.18f, colors::backdrop.a));
-            surface->setOpacity(0);
             surface->setScale(.94f);
-            surface->runAction(CCSpawn::create(
-                CCFadeIn::create(.18f),
-                CCEaseBackOut::create(CCScaleTo::create(.28f, 1.f)),
-                nullptr
-            ));
+            surface->runAction(CCEaseBackOut::create(CCScaleTo::create(.28f, 1.f)));
 
             button(surface, "×", {34.f, 34.f},
                 {m_windowWidth - 28.f, m_windowHeight - 27.f},
@@ -302,7 +266,6 @@ namespace hive::ui {
             if (m_surface) {
                 m_surface->runAction(CCSequence::create(
                     CCSpawn::create(
-                        CCFadeOut::create(.12f),
                         CCEaseSineIn::create(CCScaleTo::create(.12f, .96f)),
                         nullptr
                     ),

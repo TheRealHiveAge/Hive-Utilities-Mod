@@ -114,6 +114,7 @@ class HiveWorkspace final : public hive::ui::Window {
         m_page = CCLayerColor::create(ccc4(0, 0, 0, 0), m_contentWidth, m_contentHeight);
         if (!m_page) return;
         m_page->setContentSize({m_contentWidth, m_contentHeight});
+        m_page->ignoreAnchorPointForPosition(false);
         m_page->setAnchorPoint({0.f, 0.f});
         m_page->setPosition({m_contentX, 0.f});
         m_mainLayer->addChild(m_page, 5);
@@ -151,6 +152,7 @@ class HiveWorkspace final : public hive::ui::Window {
 
         auto accentBar = CCLayerColor::create(hive::ui::accent(), 35.f, 3.f);
         if (accentBar) {
+            accentBar->ignoreAnchorPointForPosition(false);
             accentBar->setAnchorPoint({0.f, .5f});
             accentBar->setPosition({20.f, m_contentHeight - 96.f});
             sidebar->addChild(accentBar);
