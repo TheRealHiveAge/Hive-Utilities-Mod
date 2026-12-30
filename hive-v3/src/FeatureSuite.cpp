@@ -604,7 +604,7 @@ namespace {
             int tag = 0
         ) {
             if (!menu) return nullptr;
-            auto item = hive::ui::menuButton(menu, title, {128.f, 30.f},
+            auto item = hive::ui::menuButton(menu, title, {scale < .40f ? 118.f : 150.f, 28.f},
                 position, this, callback, tag, false);
             return item;
         }
@@ -620,9 +620,9 @@ namespace {
             const float height = m_mainLayer->getContentSize().height;
             m_rows = CCNode::create();
             if (!m_rows) return;
-            m_rows->setContentSize({width - 34.f, height - 152.f});
+            m_rows->setContentSize({width - 34.f, height - 222.f});
             m_rows->setAnchorPoint({0.f, 0.f});
-            m_rows->setPosition({17.f, 88.f});
+            m_rows->setPosition({17.f, 66.f});
             m_mainLayer->addChild(m_rows, 2);
 
             const size_t start = static_cast<size_t>(m_category) * 10;
@@ -633,7 +633,7 @@ namespace {
                 auto background = CCLayerColor::create(ccc4(40, 50, 69, 90),
                     width - 38.f, 22.f);
                 if (background) {
-                    background->setPosition({(width - 34.f) * .5f, y});
+                    background->setPosition({0.f, y - 11.f});
                     background->setOpacity(row % 2 == 0 ? 45 : 20);
                     m_rows->addChild(background, 0);
                 }
@@ -693,10 +693,6 @@ namespace {
             drawRows();
         }
 
-        void openInputLog(CCObject*) {
-            hive::input::openHistory();
-        }
-
         void togglePerformance(CCObject*) {
             hive::performance::setEnabled(!hive::performance::isEnabled());
             drawRows();
@@ -714,9 +710,8 @@ namespace {
         }
 
         bool init() override {
-            const auto screen = CCDirector::sharedDirector()->getWinSize();
-            const float width = std::clamp(screen.width * .90f, 560.f, 760.f);
-            const float height = std::clamp(screen.height * .90f, 420.f, 560.f);
+            const float width = 660.f;
+            const float height = 490.f;
             if (!Window::init(width, height)) return false;
 
             setTitle("HIVE FEATURE SUITE");
@@ -733,7 +728,7 @@ namespace {
                     const int row = i / 5;
                     const int column = i % 5;
                     const float x = width * (static_cast<float>(column) + .5f) / 5.f;
-                    const float y = height - 54.f - static_cast<float>(row) * 28.f;
+                    const float y = height - 76.f - static_cast<float>(row) * 34.f;
                     makeButton(categories, names[i],
                         menu_selector(FeatureSuitePopup::selectCategory),
                         {x, y}, .36f, i);
@@ -743,7 +738,7 @@ namespace {
 
             m_pageLabel = CCLabelTTF::create("CATEGORY 1/10  |  100 INSIGHTS", "Arial", 24.f);
             if (m_pageLabel) {
-                m_pageLabel->setPosition({width * .5f, height - 105.f});
+                m_pageLabel->setPosition({width * .5f, height - 138.f});
                 m_pageLabel->setScale(.42f);
                 m_pageLabel->setColor(ccc3(255, 225, 120));
                 m_mainLayer->addChild(m_pageLabel, 4);
@@ -755,17 +750,14 @@ namespace {
                 makeButton(actions,
                     hive::features::sessionHudEnabled() ? "HUD: ON" : "HUD: OFF",
                     menu_selector(FeatureSuitePopup::toggleHud),
-                    {width * .17f, 43.f}, .42f);
+                    {width * .2f, 34.f}, .42f);
                 makeButton(actions, "RESET SESSION",
                     menu_selector(FeatureSuitePopup::resetSession),
-                    {width * .42f, 43.f}, .42f);
-                makeButton(actions, "INPUT LOG",
-                    menu_selector(FeatureSuitePopup::openInputLog),
-                    {width * .66f, 43.f}, .42f);
+                    {width * .5f, 34.f}, .42f);
                 makeButton(actions,
                     hive::performance::isEnabled() ? "FPS: ON" : "FPS: OFF",
                     menu_selector(FeatureSuitePopup::togglePerformance),
-                    {width * .87f, 43.f}, .42f);
+                    {width * .8f, 34.f}, .42f);
                 m_mainLayer->addChild(actions, 4);
             }
 

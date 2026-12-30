@@ -678,65 +678,6 @@ namespace {
             updatePreview();
         }
     };
-    class InputHistoryPopup final : public hive::ui::Window {
-    public:
-        static InputHistoryPopup* create() {
-            auto node = new InputHistoryPopup();
-            if (node && node->init()) {
-                node->autorelease();
-                return node;
-            }
-            CC_SAFE_DELETE(node);
-            return nullptr;
-        }
-
-        bool init() override {
-            const auto win = CCDirector::sharedDirector()->getWinSize();
-            const float width = std::min(500.f, std::max(350.f, win.width * .82f));
-            const float height = std::min(390.f, std::max(300.f, win.height * .82f));
-            if (!Window::init(width, height)) return false;
-
-            setTitle("INPUT MONITOR PRO", "Arial", .76f, 16.f);
-            setKeypadEnabled(true);
-
-            const int p1 = playerCpsNow(0);
-            const int p2 = playerCpsNow(1);
-            auto mod = Mod::get();
-            const int p1Best = mod ? mod->getSavedValue<int>(bestCpsP1Key, 0) : 0;
-            const int p2Best = mod ? mod->getSavedValue<int>(bestCpsP2Key, 0) : 0;
-            const auto gapText = lastInputGap > 0.f
-                ? fmt::format("LAST INPUT GAP: {:.1f} ms", lastInputGap)
-                : "LAST INPUT GAP: --";
-
-            makeLabel(m_mainLayer, fmt::format("P1 CPS: {}  |  BEST: {}", p1, p1Best),
-                {24.f, height - 62.f}, .46f, ccc3(255, 255, 255), "Arial");
-            makeLabel(m_mainLayer, fmt::format("P2 CPS: {}  |  BEST: {}", p2, p2Best),
-                {24.f, height - 88.f}, .46f, ccc3(255, 255, 255), "Arial");
-            makeLabel(m_mainLayer, fmt::format("GLOBAL: {}/{}  |  TOTAL: {}",
-                cpsNow(), mod ? mod->getSavedValue<int>(bestCpsKey, 0) : 0, totalPresses),
-                {24.f, height - 114.f}, .46f, ccc3(255, 225, 120), "Arial");
-            makeLabel(m_mainLayer, gapText,
-                {24.f, height - 140.f}, .44f, ccc3(180, 220, 255), "Arial");
-
-            makeLabel(m_mainLayer, "RECENT INPUT EVENTS",
-                {24.f, height - 180.f}, .48f, ccc3(255, 225, 120), "Arial");
-            auto history = loadHistoryVector();
-            if (history.empty()) {
-                makeLabel(m_mainLayer, "No registered inputs yet.",
-                    {24.f, height - 210.f}, .43f, ccc3(200, 200, 200), "Arial");
-            } else {
-                const size_t count = std::min<size_t>(8, history.size());
-                for (size_t row = 0; row < count; ++row) {
-                    const auto& item = history[history.size() - 1 - row];
-                    makeLabel(m_mainLayer, item,
-                        {24.f, height - 210.f - static_cast<float>(row) * 21.f},
-                        .42f, ccc3(235, 235, 235), "Arial",
-                        width - 48.f);
-                }
-            }
-            return true;
-        }
-    };
 
 }
 
@@ -906,11 +847,6 @@ void openEditor() {
     }
 }
 
-void openHistory() {
-    if (auto popup = InputHistoryPopup::create()) {
-        popup->show();
-    }
-}
 }
 
 class $modify(HiveInputMonitorPlayLayer, PlayLayer) {

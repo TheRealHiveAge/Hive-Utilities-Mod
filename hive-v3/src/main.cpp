@@ -191,7 +191,6 @@ class HiveWorkspace final : public hive::ui::Window {
             {"Rhythm", [] { hive::input::openRhythmAnalyzer(); }},
             {"Hold time", [] { hive::input::openHoldAnalyzer(); }},
             {"Breakdown", [] { hive::input::openBreakdownAnalyzer(); }},
-            {"History", [] { hive::input::openHistory(); }},
         });
     }
 

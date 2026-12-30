@@ -86,7 +86,7 @@ namespace {
         int tag = 0
     ) {
         if (!menu) return nullptr;
-        auto item = hive::ui::menuButton(menu, title, {170.f, 30.f},
+        auto item = hive::ui::menuButton(menu, title, {scale >= .46f ? 160.f : scale >= .40f ? 110.f : 50.f, 30.f},
             position, target, callback, tag, false);
         return item;
     }
@@ -318,9 +318,8 @@ namespace {
         }
 
         bool init(int levelId, std::string levelName) {
-            const auto win = CCDirector::sharedDirector()->getWinSize();
-            const float width = std::min(600.f, std::max(370.f, win.width * .88f));
-            const float height = std::min(500.f, std::max(390.f, win.height * .88f));
+            const float width = 600.f;
+            const float height = 510.f;
             if (!Window::init(width, height)) return false;
 
             m_levelId = levelId;
@@ -337,10 +336,10 @@ namespace {
 
             addLabel(m_mainLayer,
                 fmt::format("{}  |  LEVEL ID: {}", m_levelName, m_levelId),
-                {22.f, height - 48.f}, .43f, ccc3(255, 225, 120), width - 44.f);
+                {22.f, height - 66.f}, .43f, ccc3(255, 225, 120), width - 44.f);
 
             hive::ui::panel(m_mainLayer, {width - 50.f, 116.f},
-                {width * .5f, height - 125.f}, hive::ui::colors::card);
+                {width * .5f, height - 137.f}, hive::ui::colors::card);
             m_notesInput = geode::TextInput::createMultiline(
                 {width - 50.f, 116.f}, "Write notes for this level...", "geode.loader/mdFont.fnt"
             );
@@ -358,7 +357,7 @@ namespace {
                         mod->getSavedValue<std::string>(notesKey(), std::string{})
                     );
                 }
-                m_notesInput->setPosition({width * .5f, height - 125.f});
+                m_notesInput->setPosition({width * .5f, height - 137.f});
                 m_mainLayer->addChild(m_notesInput, 2);
             }
 
@@ -367,7 +366,7 @@ namespace {
                 menu->setPosition({0.f, 0.f});
                 createCreatorButton(menu, this,
                     menu_selector(CreatorNotesPopup::saveNotes),
-                    "SAVE NOTES", {width * .5f, height - 205.f}, .50f);
+                    "SAVE NOTES", {width * .5f, height - 214.f}, .50f);
                 m_mainLayer->addChild(menu, 5);
             }
 

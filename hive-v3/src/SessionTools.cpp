@@ -147,9 +147,8 @@ namespace {
         }
 
         bool init() override {
-            const auto screen = CCDirector::sharedDirector()->getWinSize();
-            const float width = std::clamp(screen.width * .76f, 420.f, 560.f);
-            const float height = std::clamp(screen.height * .72f, 340.f, 430.f);
+            const float width = 500.f;
+            const float height = 440.f;
             if (!Window::init(width, height)) return false;
 
             setTitle("SESSION GOAL CENTER");

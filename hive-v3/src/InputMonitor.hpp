@@ -53,5 +53,4 @@ namespace hive::input {
     int hudCorner();
     void setHudCorner(int corner);
     void openEditor();
-    void openHistory();
 }
