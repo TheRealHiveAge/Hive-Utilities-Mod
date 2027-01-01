@@ -23,7 +23,7 @@ namespace {
     size_t nextInput = 0;
     bool injecting = false;
 
-    std::filesystem::path macroPath(GJGameLevel* level) {
+    auto macroPath(GJGameLevel* level) {
         const int id = level->m_levelID.value();
         auto name = id > 0 ? fmt::format("{}", id) : std::string(level->m_levelName);
         for (auto& c : name) {
@@ -83,10 +83,10 @@ class $modify(HiveMacroGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(HiveMacroPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         active = hive::macro::Mode::Off;
         inputs.clear();
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+        return PlayLayer::init(level, dontCreateObjects);
     }
 
     void resetLevel() {
