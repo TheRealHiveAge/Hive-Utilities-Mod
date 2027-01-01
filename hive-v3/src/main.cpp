@@ -130,7 +130,7 @@ class HiveWorkspace final : public hive::ui::Window {
     }
 
     void buildSidebar() {
-        static constexpr char const* names[] = {"Home", "Training", "Creator", "Data", "Settings"};
+        static constexpr char const* names[] = {"Home", "Bot", "Creator", "Data", "Settings"};
         const float height = 430.f - 54.f;
         hive::ui::label(m_page, "HIVE", {24.f, height - 28.f}, 22.f, ccc3(246, 248, 255));
         for (int i = 0; i < 5; ++i) {
@@ -172,36 +172,23 @@ class HiveWorkspace final : public hive::ui::Window {
         });
     }
 
-    void buildTraining() {
-        const auto data = hive::attempts::currentStats();
-        const bool has = data.levelId != 0;
-        heading("Training");
-        stats({
-            {"ATTEMPTS", has ? fmt::format("{}", data.attempts) : "--"},
-            {"BEST", has ? fmt::format("{}%", data.bestProgress) : "--"},
-            {"AVERAGE", has ? fmt::format("{}%", data.averageProgress) : "--"},
-            {"DEATHS", has ? fmt::format("{}", data.deaths) : "--"},
-        });
-        section("RUNS AND PERFORMANCE");
-        grid({
-            {"Attempt analyzer", [] { hive::session::openAttemptAnalyzer(); }},
-            {"Frame time", [] { hive::performance::openFrameAnalyzer(); }},
-        });
-        section("MACRO (restart the level to apply)");
+    void buildBot() {
         using hive::macro::Mode;
         const auto mode = hive::macro::mode();
+        heading("Bot");
+        stats({
+            {"STATUS", mode == Mode::Record ? "Recording" : mode == Mode::Play ? "Playing" : "Off"},
+            {"INPUTS", fmt::format("{}", hive::macro::inputCount())},
+            {"SAVED MACROS", fmt::format("{}", hive::macro::savedCount())},
+        });
+        section("MODE (applies when the level starts or restarts)");
         const auto pick = [this](Mode next) { hive::macro::setMode(next); open(1); };
         grid({
             {"Record", [pick] { pick(Mode::Record); }, mode == Mode::Record},
             {"Play", [pick] { pick(Mode::Play); }, mode == Mode::Play},
-            {"Off", [pick] { pick(Mode::Off); }, mode == Mode::Off},
+            {"Stop", [pick] { pick(Mode::Off); }, mode == Mode::Off},
         }, 3);
-        section("INPUTS");
-        grid({
-            {"Rhythm", [] { hive::input::openRhythmAnalyzer(); }},
-            {"Hold time", [] { hive::input::openHoldAnalyzer(); }},
-            {"Breakdown", [] { hive::input::openBreakdownAnalyzer(); }},
-        });
+        section("Playback never saves progress.");
     }
 
     void buildCreator() {
@@ -226,28 +213,35 @@ class HiveWorkspace final : public hive::ui::Window {
 
     void buildData() {
         const auto data = hive::attempts::currentStats();
+        const bool has = data.levelId != 0;
         heading("Data");
         stats({
+            {"ATTEMPTS", has ? fmt::format("{}", data.attempts) : "--"},
+            {"BEST", has ? fmt::format("{}%", data.bestProgress) : "--"},
+            {"DEATHS", has ? fmt::format("{}", data.deaths) : "--"},
             {"LIFETIME INPUTS", fmt::format("{}", hive::input::lifetimePressCount())},
-            {"CURRENT CPS", fmt::format("{}", hive::input::currentCps())},
-            {"COMPLETIONS", fmt::format("{}", data.completions)},
         });
         const bool alerts = hive::session::milestoneAlertsEnabled();
         section("TOOLS");
         grid({
-            {alerts ? "Milestone alerts: ON" : "Milestone alerts: OFF",
+            {"Attempt analyzer", [] { hive::session::openAttemptAnalyzer(); }},
+            {"Frame time", [] { hive::performance::openFrameAnalyzer(); }},
+            {"Rhythm", [] { hive::input::openRhythmAnalyzer(); }},
+            {"Hold time", [] { hive::input::openHoldAnalyzer(); }},
+            {"Breakdown", [] { hive::input::openBreakdownAnalyzer(); }},
+            {"Feature suite", [] { hive::features::open(); }},
+            {alerts ? "Alerts: ON" : "Alerts: OFF",
                 [this, alerts] { hive::session::setMilestoneAlertsEnabled(!alerts); open(3); }, alerts},
             {"Export CSV", [] {
                 const auto path = hive::progress::exportReport();
                 notify("Session report", path.empty() ? "Export failed." : fmt::format("Saved to {}", path));
             }},
-            {"Feature suite (100)", [] { hive::features::open(); }},
-            {"Reset input stats", [this] {
+            {"Reset inputs", [this] {
                 hive::input::resetLifetimeStats();
                 saveInt(goalProgressKey, 0);
                 open(3);
             }},
-        });
+        }, 3);
     }
 
     void buildSettings() {
@@ -284,7 +278,7 @@ class HiveWorkspace final : public hive::ui::Window {
         buildSidebar();
         switch (m_pageIndex) {
             case 0: buildHome(); break;
-            case 1: buildTraining(); break;
+            case 1: buildBot(); break;
             case 2: buildCreator(); break;
             case 3: buildData(); break;
             case 4: buildSettings(); break;
