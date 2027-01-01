@@ -188,7 +188,15 @@ class HiveWorkspace final : public hive::ui::Window {
             {"Play", [pick] { pick(Mode::Play); }, mode == Mode::Play},
             {"Stop", [pick] { pick(Mode::Off); }, mode == Mode::Off},
         }, 3);
-        section("Playback never saves progress.");
+        section("MACRO SLOT (per level)");
+        std::vector<Action> slots;
+        for (int i = 1; i <= 5; ++i) {
+            slots.push_back({fmt::format("{}", i), [this, i] { hive::macro::setSlot(i); open(1); },
+                i == hive::macro::slot()});
+        }
+        grid(slots, 5);
+        section("RECORDING: C = frame stepper, V = next frame (keyboard)");
+        section("Playback and frame stepper never save progress.");
     }
 
     void buildCreator() {

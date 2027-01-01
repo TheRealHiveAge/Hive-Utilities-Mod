@@ -10,4 +10,6 @@ namespace hive::macro {
     void setMode(Mode mode);
     std::size_t inputCount();
     std::size_t savedCount();
+    int slot();
+    void setSlot(int slot);
 }

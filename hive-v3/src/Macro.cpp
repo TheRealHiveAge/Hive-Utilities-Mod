@@ -1,6 +1,10 @@
 #include "Macro.hpp"
 
 #include <Geode/Geode.hpp>
+#include <Geode/binding/GameToolbox.hpp>
+#include <Geode/binding/PlayerObject.hpp>
+#include <Geode/modify/CCScheduler.hpp>
+#include <Geode/utils/Keyboard.hpp>
 #include <Geode/modify/CheckpointObject.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
@@ -27,6 +31,54 @@ namespace {
     size_t nextInput = 0;
     unsigned int frame = 0; // passos de fisica desde o inicio da tentativa
     bool injecting = false;
+    int activeSlot = 1;       // slot da tentativa atual
+    bool stepping = false;    // frame stepper ligado (so na gravacao)
+    bool stepRequested = false;
+
+    // Estado do jogador que o checkpoint do jogo nao guarda por completo.
+    struct PlayerState {
+        double yVelocity = 0.0;
+        float rotation = 0.f;
+        float rotationSpeed = 0.f;
+        float slopeAngle = 0.f;
+        float slopeAngleRadians = 0.f;
+        bool rotating = false;
+        bool onGround = false;
+        bool onSlope = false;
+        bool wasOnSlope = false;
+
+        void capture(PlayerObject* p) {
+            if (!p) return;
+            yVelocity = p->m_yVelocity;
+            rotation = p->getRotation();
+            rotationSpeed = p->m_rotationSpeed;
+            slopeAngle = p->m_slopeAngle;
+            slopeAngleRadians = p->m_slopeAngleRadians;
+            rotating = p->m_isRotating;
+            onGround = p->m_isOnGround;
+            onSlope = p->m_isOnSlope;
+            wasOnSlope = p->m_wasOnSlope;
+        }
+
+        void restore(PlayerObject* p) const {
+            if (!p) return;
+            p->m_yVelocity = yVelocity;
+            p->setRotation(rotation);
+            p->m_rotationSpeed = rotationSpeed;
+            p->m_slopeAngle = slopeAngle;
+            p->m_slopeAngleRadians = slopeAngleRadians;
+            p->m_isRotating = rotating;
+            p->m_isOnGround = onGround;
+            p->m_isOnSlope = onSlope;
+            p->m_wasOnSlope = wasOnSlope;
+        }
+    };
+
+    // Mesma semente para o mesmo frame, na gravacao e na reproducao.
+    uint64_t frameSeed(unsigned int value) {
+        uint64_t seed = (value + 1ull) * 0x9E3779B97F4A7C15ull;
+        return seed ^ (seed >> 31);
+    }
 
     bool isPlayLayer(GJBaseGameLayer* layer) {
         auto play = PlayLayer::get();
@@ -43,7 +95,7 @@ namespace {
         for (auto& c : name) {
             if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
         }
-        return saveDir() / fmt::format("macro-{}.txt", name);
+        return saveDir() / activeSlot == 1 ? fmt::format("macro-{}.txt", name) : fmt::format("macro-{}-{}.txt", name, activeSlot);
     }
 
     void save(GJGameLevel* level) {
@@ -82,6 +134,9 @@ namespace hive::macro {
     void setMode(Mode value) { selected = value; }
     std::size_t inputCount() { return inputs.size(); }
 
+    int slot() { return Mod::get()->getSavedValue<int>("hive-v4.macro.slot", 1); }
+    void setSlot(int value) { Mod::get()->setSavedValue<int>("hive-v4.macro.slot", value); }
+
     std::size_t savedCount() {
         std::error_code error;
         std::size_t count = 0;
@@ -95,6 +150,8 @@ namespace hive::macro {
 class $modify(HiveMacroCheckpoint, CheckpointObject) {
     struct Fields {
         unsigned int frame = 0;
+        PlayerState player1;
+        PlayerState player2;
     };
 };
 
@@ -118,6 +175,7 @@ class $modify(HiveMacroGameLayer, GJBaseGameLayer) {
                 injecting = false;
             }
         }
+        if (step && active != Mode::Off) GameToolbox::fast_srand(frameSeed(frame));
         GJBaseGameLayer::processQueuedButtons(dt, clearInputQueue);
         if (step) ++frame;
     }
@@ -139,6 +197,14 @@ class $modify(HiveMacroPlayLayer, PlayLayer) {
 
         frame = checkpoint ? static_cast<HiveMacroCheckpoint*>(checkpoint)->m_fields->frame : 0;
         nextInput = 0;
+        activeSlot = hive::macro::slot();
+        stepRequested = false;
+        if (selected != Mode::Record) stepping = false;
+        if (checkpoint && selected == Mode::Record) {
+            auto fields = static_cast<HiveMacroCheckpoint*>(checkpoint)->m_fields.self();
+            fields->player1.restore(m_player1);
+            fields->player2.restore(m_player2);
+        }
         if (selected == Mode::Record) {
             if (!sameRecording) inputs.clear();
             std::erase_if(inputs, [](Input const& input) { return input.frame >= frame; });
@@ -164,7 +230,12 @@ class $modify(HiveMacroPlayLayer, PlayLayer) {
 
     CheckpointObject* createCheckpoint() {
         auto checkpoint = PlayLayer::createCheckpoint();
-        if (checkpoint) static_cast<HiveMacroCheckpoint*>(checkpoint)->m_fields->frame = frame;
+        if (checkpoint) {
+            auto fields = static_cast<HiveMacroCheckpoint*>(checkpoint)->m_fields.self();
+            fields->frame = frame;
+            fields->player1.capture(m_player1);
+            fields->player2.capture(m_player2);
+        }
         return checkpoint;
     }
 
@@ -180,6 +251,39 @@ class $modify(HiveMacroPlayLayer, PlayLayer) {
         std::error_code error;
         if (m_isPracticeMode || !std::filesystem::exists(macroPath(m_level), error)) save(m_level);
         active = Mode::Off;
+        stepping = false;
         PlayLayer::onQuit();
     }
 };
+
+class $modify(HiveMacroScheduler, CCScheduler) {
+    void update(float dt) {
+        auto play = PlayLayer::get();
+        if (!stepping || active != Mode::Record || !play || play->m_isPaused) {
+            return CCScheduler::update(dt);
+        }
+        if (stepRequested) {
+            stepRequested = false;
+            CCScheduler::update(1.f / 240.f);
+        }
+    }
+};
+
+// Computador: C liga/desliga o frame stepper, V avanca um passo.
+$on_mod(Loaded) {
+    KeyboardInputEvent().listen([](KeyboardInputData& data) {
+        auto play = PlayLayer::get();
+        if (!play || play->m_isPaused || active != Mode::Record) return false;
+        const bool press = data.action == KeyboardInputData::Action::Press;
+        if (press && data.key == cocos2d::KEY_C) {
+            stepping = !stepping;
+            // Gravacao com stepper nao conta como progresso.
+            if (stepping) play->m_isTestMode = true;
+        }
+        if (stepping && data.key == cocos2d::KEY_V
+            && data.action != KeyboardInputData::Action::Release) {
+            stepRequested = true;
+        }
+        return false;
+    }).leak();
+}
