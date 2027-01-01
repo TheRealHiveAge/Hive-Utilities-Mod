@@ -29,7 +29,7 @@ namespace {
         for (auto& c : name) {
             if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
         }
-        return Mod::get()->getSaveDir() / fmt::format("macro-{}.txt", name);
+        return std::filesystem::path((Mod::get()->getSaveDir() / fmt::format("macro-{}.txt", name)).native());
     }
 
     void save(GJGameLevel* level) {
