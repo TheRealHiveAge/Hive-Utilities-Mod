@@ -1,3 +1,4 @@
+#include "Macro.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
@@ -186,6 +187,15 @@ class HiveWorkspace final : public hive::ui::Window {
             {"Attempt analyzer", [] { hive::session::openAttemptAnalyzer(); }},
             {"Frame time", [] { hive::performance::openFrameAnalyzer(); }},
         });
+        section("MACRO (restart the level to apply)");
+        using hive::macro::Mode;
+        const auto mode = hive::macro::mode();
+        const auto pick = [this](Mode next) { hive::macro::setMode(next); open(1); };
+        grid({
+            {"Record", [pick] { pick(Mode::Record); }, mode == Mode::Record},
+            {"Play", [pick] { pick(Mode::Play); }, mode == Mode::Play},
+            {"Off", [pick] { pick(Mode::Off); }, mode == Mode::Off},
+        }, 3);
         section("INPUTS");
         grid({
             {"Rhythm", [] { hive::input::openRhythmAnalyzer(); }},
