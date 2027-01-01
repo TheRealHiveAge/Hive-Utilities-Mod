@@ -1,4 +1,4 @@
-name: Hive Utilities v3 - Geode 6.2.0
+name: Hive Utilities v3 - Geode 6.2.1
 
 on:
   push:
@@ -21,13 +21,13 @@ jobs:
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          sdk: "6.2.0"
+          sdk: "6.2.1"
           target: Win64
           build-config: RelWithDebInfo
           path: .
       - name: Upload Geode package
         uses: actions/upload-artifact@v4
         with:
-          name: hive-utilities-v3.11.0-geode-6.2.0
+          name: hive-utilities-v3.11.0-geode-6.2.1
           path: "**/*.geode"
           if-no-files-found: error

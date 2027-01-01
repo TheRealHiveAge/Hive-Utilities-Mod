@@ -8,7 +8,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 project(HiveUtilities VERSION 3.11.0 LANGUAGES CXX)
 
 if(NOT DEFINED ENV{GEODE_SDK})
-    message(FATAL_ERROR "GEODE_SDK is not set. Hive Utilities v3 requires Geode SDK 6.2.0.")
+    message(FATAL_ERROR "GEODE_SDK is not set. Hive Utilities v3 requires Geode SDK 6.2.1.")
 endif()
 
 file(GLOB_RECURSE HIVE_V3_SOURCES CONFIGURE_DEPENDS
