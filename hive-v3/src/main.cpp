@@ -1,4 +1,3 @@
-#include "Macro.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
@@ -130,10 +129,10 @@ class HiveWorkspace final : public hive::ui::Window {
     }
 
     void buildSidebar() {
-        static constexpr char const* names[] = {"Home", "Bot", "Creator", "Data", "Settings"};
+        static constexpr char const* names[] = {"Home", "Creator", "Data", "Settings"};
         const float height = 430.f - 54.f;
         hive::ui::label(m_page, "HIVE", {24.f, height - 28.f}, 22.f, ccc3(246, 248, 255));
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 4; ++i) {
             hive::ui::button(m_page, names[i], {kSidebar - 24.f, 32.f},
                 {kSidebar * .5f + 4.f, height - 72.f - i * 38.f},
                 [this, i](geode::Button*) { open(i); }, i == m_pageIndex);
@@ -170,33 +169,6 @@ class HiveWorkspace final : public hive::ui::Window {
             }},
             {"View bookmarks", [] { hive::progress::openBookmarks(); }},
         });
-    }
-
-    void buildBot() {
-        using hive::macro::Mode;
-        const auto mode = hive::macro::mode();
-        heading("Bot");
-        stats({
-            {"STATUS", mode == Mode::Record ? "Recording" : mode == Mode::Play ? "Playing" : "Off"},
-            {"INPUTS", fmt::format("{}", hive::macro::inputCount())},
-            {"SAVED MACROS", fmt::format("{}", hive::macro::savedCount())},
-        });
-        section("MODE (applies when the level starts or restarts)");
-        const auto pick = [this](Mode next) { hive::macro::setMode(next); open(1); };
-        grid({
-            {"Record", [pick] { pick(Mode::Record); }, mode == Mode::Record},
-            {"Play", [pick] { pick(Mode::Play); }, mode == Mode::Play},
-            {"Stop", [pick] { pick(Mode::Off); }, mode == Mode::Off},
-        }, 3);
-        section("MACRO SLOT (per level)");
-        std::vector<Action> slots;
-        for (int i = 1; i <= 5; ++i) {
-            slots.push_back({fmt::format("{}", i), [this, i] { hive::macro::setSlot(i); open(1); },
-                i == hive::macro::slot()});
-        }
-        grid(slots, 5);
-        section("RECORDING: C = frame stepper, V = next frame (keyboard)");
-        section("Playback and frame stepper never save progress.");
     }
 
     void buildCreator() {
@@ -239,7 +211,7 @@ class HiveWorkspace final : public hive::ui::Window {
             {"Breakdown", [] { hive::input::openBreakdownAnalyzer(); }},
             {"Feature suite", [] { hive::features::open(); }},
             {alerts ? "Alerts: ON" : "Alerts: OFF",
-                [this, alerts] { hive::session::setMilestoneAlertsEnabled(!alerts); open(3); }, alerts},
+                [this, alerts] { hive::session::setMilestoneAlertsEnabled(!alerts); open(2); }, alerts},
             {"Export CSV", [] {
                 const auto path = hive::progress::exportReport();
                 notify("Session report", path.empty() ? "Export failed." : fmt::format("Saved to {}", path));
@@ -247,7 +219,7 @@ class HiveWorkspace final : public hive::ui::Window {
             {"Reset inputs", [this] {
                 hive::input::resetLifetimeStats();
                 saveInt(goalProgressKey, 0);
-                open(3);
+                open(2);
             }},
         }, 3);
     }
@@ -268,16 +240,16 @@ class HiveWorkspace final : public hive::ui::Window {
         const auto profile = readString(profileKey, "Default");
         grid({
             {glass ? "Glass blur: ON" : "Glass blur: OFF", [this, glass] { saveBool("hive-v4.glass", !glass); reload(); }, glass},
-            {modules ? "Modules: ON" : "Modules: OFF", [this, modules] { saveBool(modulesEnabledKey, !modules); open(4); }, modules},
+            {modules ? "Modules: ON" : "Modules: OFF", [this, modules] { saveBool(modulesEnabledKey, !modules); open(3); }, modules},
             {"Profile: " + profile, [this, profile] {
                 saveString(profileKey, profile == "Default" ? "Creator" : profile == "Creator" ? "Practice" : "Default");
-                open(4);
+                open(3);
             }},
         });
     }
 
     void changePage(int index) {
-        m_pageIndex = std::clamp(index, 0, 4);
+        m_pageIndex = std::clamp(index, 0, 3);
         if (m_page) m_page->removeFromParentAndCleanup(true);
         m_page = CCNode::create();
         m_page->setContentSize({660.f, 430.f});
@@ -286,10 +258,9 @@ class HiveWorkspace final : public hive::ui::Window {
         buildSidebar();
         switch (m_pageIndex) {
             case 0: buildHome(); break;
-            case 1: buildBot(); break;
-            case 2: buildCreator(); break;
-            case 3: buildData(); break;
-            case 4: buildSettings(); break;
+            case 1: buildCreator(); break;
+            case 2: buildData(); break;
+            case 3: buildSettings(); break;
         }
     }
 
