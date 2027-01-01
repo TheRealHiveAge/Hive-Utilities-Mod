@@ -95,7 +95,7 @@ namespace {
         for (auto& c : name) {
             if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
         }
-        return saveDir() / activeSlot == 1 ? fmt::format("macro-{}.txt", name) : fmt::format("macro-{}-{}.txt", name, activeSlot);
+        return saveDir() / (activeSlot == 1 ? fmt::format("macro-{}.txt", name) : fmt::format("macro-{}-{}.txt", name, activeSlot));
     }
 
     void save(GJGameLevel* level) {
